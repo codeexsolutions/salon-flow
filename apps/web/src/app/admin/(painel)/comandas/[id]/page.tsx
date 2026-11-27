@@ -11,6 +11,8 @@ import {
   type LinkAvaliacao,
   type PontosCliente,
   type MaquininhaDto,
+  type PacoteDoCliente,
+  type PacoteDto,
   type ProdutoResumo,
   type ProfissionalResumo,
   type ServicoResumo,
@@ -189,13 +191,20 @@ async function EditorAberta({
 }) {
   const hoje = hojeNoFuso(fuso);
   const dataAtendimento = comanda.competenciaEm ? dataLocal(comanda.competenciaEm, fuso) : null;
-  const [servicos, profissionais, produtos, maquininhas] = await Promise.all([
-    apiSalao<ServicoResumo[]>('/servicos'),
-    apiSalao<ProfissionalResumo[]>('/profissionais'),
-    apiSalao<ProdutoResumo[]>('/produtos'),
-    // API antiga (sem maquininhas): segue com a taxa por forma de pagamento.
-    apiSalao<MaquininhaDto[]>('/maquininhas').catch(() => [] as MaquininhaDto[]),
-  ]);
+  const [servicos, profissionais, produtos, maquininhas, pacotes, pacotesCliente] =
+    await Promise.all([
+      apiSalao<ServicoResumo[]>('/servicos'),
+      apiSalao<ProfissionalResumo[]>('/profissionais'),
+      apiSalao<ProdutoResumo[]>('/produtos'),
+      // API antiga (sem maquininhas): segue com a taxa por forma de pagamento.
+      apiSalao<MaquininhaDto[]>('/maquininhas').catch(() => [] as MaquininhaDto[]),
+      apiSalao<PacoteDto[]>('/pacotes').catch(() => [] as PacoteDto[]),
+      comanda.cliente
+        ? apiSalao<PacoteDoCliente[]>(`/clientes/${comanda.cliente.id}/pacotes`).catch(
+            () => [] as PacoteDoCliente[],
+          )
+        : Promise.resolve([] as PacoteDoCliente[]),
+    ]);
   // A chave recria o editor quando o total muda (pagamento sugerido acompanha).
   return (
     <EditorComanda
@@ -205,6 +214,8 @@ async function EditorAberta({
       profissionais={profissionais}
       produtos={produtos.filter((p) => p.precoVendaCentavos !== null)}
       maquininhas={maquininhas.filter((m) => m.ativo)}
+      pacotes={pacotes.filter((p) => p.ativo)}
+      pacotesCliente={pacotesCliente}
       cabecalho={
         ehDono ? (
           <DataAtendimento

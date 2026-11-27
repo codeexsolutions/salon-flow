@@ -17,7 +17,7 @@ export interface ComandaFaturada {
   descontoCentavos: number;
   totalCentavos: number | null;
   itens: {
-    tipo: 'SERVICO' | 'PRODUTO';
+    tipo: 'SERVICO' | 'PRODUTO' | 'PACOTE';
     servicoId: string | null;
     produtoId: string | null;
     profissionalId: string | null;

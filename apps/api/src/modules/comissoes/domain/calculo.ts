@@ -67,6 +67,8 @@ export interface ItemParaFechar {
   valorCentavos: number;
   /** Custo dos produtos da ficha técnica consumidos neste item. */
   custoProdutosCentavos: number;
+  /** Serviço pago com sessão de pacote: valor da sessão (base da comissão). */
+  valorPacoteCentavos?: number | null;
 }
 
 export interface PagamentoParaFechar {
@@ -158,12 +160,20 @@ export function calcularFechamento(entrada: EntradaFechamento): Fechamento {
       if (!item.profissionalId || !item.servicoId) {
         return { ...comum, baseComissaoCentavos: 0, comissaoBps: 0, comissaoCentavos: 0 };
       }
-      const base = Math.max(
-        0,
-        liquidosDoDesconto[k] -
-          (entrada.sobreLiquido ? taxas[k] : 0) -
-          (entrada.descontaProdutos ? item.custoProdutosCentavos : 0),
-      );
+      // Sessão de pacote: o cliente pagou na venda; a base é o valor da sessão.
+      const base =
+        item.valorPacoteCentavos != null
+          ? Math.max(
+              0,
+              item.valorPacoteCentavos -
+                (entrada.descontaProdutos ? item.custoProdutosCentavos : 0),
+            )
+          : Math.max(
+              0,
+              liquidosDoDesconto[k] -
+                (entrada.sobreLiquido ? taxas[k] : 0) -
+                (entrada.descontaProdutos ? item.custoProdutosCentavos : 0),
+            );
       const comissaoBps = percentualAplicavel(
         entrada.regras,
         item.profissionalId,

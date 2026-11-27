@@ -208,14 +208,16 @@ export class NotificacoesRepository {
 
   // ---- Agendador (sistema todo) ----
 
-  /** Horários futuros, ainda sem lembrete, de clientes que usam o app. */
+  /** Horários futuros, ainda sem lembrete, de clientes que usam o app e aceitam avisos. */
   agendamentosParaLembrete(agora: Date, ate: Date) {
     return this.prisma.agendamento.findMany({
       where: {
         status: { in: ['AGENDADO', 'CONFIRMADO'] },
         lembreteEnviadoEm: null,
         inicio: { gt: agora, lte: ate },
-        cliente: { usuarioId: { not: null } },
+        cliente: { usuarioId: { not: null }, recebeNotificacoes: true },
+        // Horário com sinal ainda não pago não recebe lembrete (pode ser cancelado).
+        OR: [{ sinalStatus: null }, { sinalStatus: { not: 'PENDENTE' } }],
       },
       select: {
         id: true,

@@ -86,6 +86,10 @@ export const adicionarItemComandaSchema = z.discriminatedUnion('tipo', [
     /** Preço de UMA embalagem; sem valor = preço de venda do produto. */
     valorUnitarioCentavos: centavos.optional(),
   }),
+  z.object({
+    tipo: z.literal('PACOTE'),
+    pacoteId: z.uuid('Escolha o pacote'),
+  }),
 ]);
 export type AdicionarItemComandaInput = z.infer<typeof adicionarItemComandaSchema>;
 
@@ -161,7 +165,7 @@ export interface ComandaResumo {
 
 export interface ItemComanda {
   id: string;
-  tipo: 'SERVICO' | 'PRODUTO';
+  tipo: 'SERVICO' | 'PRODUTO' | 'PACOTE';
   descricao: string;
   servicoId: string | null;
   produtoId: string | null;
@@ -170,6 +174,10 @@ export interface ItemComanda {
   profissional: { id: string; nome: string } | null;
   agendamentoId: string | null;
   valorCentavos: number;
+  /** Serviço pago com sessão de pacote (valor 0 na comanda). */
+  pacoteClienteId: string | null;
+  /** Valor da sessão do pacote (base da comissão). */
+  valorPacoteCentavos: number | null;
   /** Serviço com preço "a partir de": conferir o valor cobrado. */
   precoAPartirDe: boolean;
   /**
@@ -222,6 +230,8 @@ export interface ComandaDetalhe extends ComandaResumo {
   observacoes: string | null;
   itens: ItemComanda[];
   pagamentos: PagamentoComanda[];
+  /** Sinal já pago por Pix nos agendamentos desta comanda (entra como pagamento Pix). */
+  sinalPagoCentavos: number;
   reaberturas: { reabertaEm: string; motivo: string; totalAnteriorCentavos: number }[];
 }
 

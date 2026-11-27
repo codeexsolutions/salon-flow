@@ -90,7 +90,7 @@ export class ServicosService {
     }
 
     return {
-      servico: { id: servico.id, nome: servico.nome },
+      servico: { id: servico.id, nome: servico.nome, exigeSinal: servico.exigeSinal },
       profissionais: quemFaz.map((v) => ({
         profissionalId: v.profissionalId,
         nome: v.nome,
@@ -106,7 +106,14 @@ export class ServicosService {
   }
 
   /** Página pública do salão: serviços que o cliente pode agendar, com valores por profissional. */
-  async catalogoOnline(): Promise<ServicoOnline[]> {
+  /**
+   * Catálogo da página pública. `sinalDoServico` (da agenda) diz o sinal cobrado
+   * de qualquer cliente em cada serviço.
+   */
+  async catalogoOnline(
+    sinalDoServico: (s: { precoCentavos: number; exigeSinal: boolean }) => number | null = () =>
+      null,
+  ): Promise<ServicoOnline[]> {
     const salaoId = this.contexto.salaoId;
     const [servicos, ativos] = await Promise.all([
       this.repository.catalogoOnline(salaoId),
@@ -122,6 +129,7 @@ export class ServicosService {
           precoCentavos: s.precoCentavos,
           precoAPartirDe: s.precoAPartirDe,
           duracaoMin: s.duracaoMin,
+          sinalCentavos: sinalDoServico(s),
           profissionais: quemFazOServico(
             s._count.profissionais,
             s.profissionais.map(paraVinculo),

@@ -5,6 +5,7 @@ import {
   formatarPreco,
   montarMensagem,
   type ClienteDetalhe,
+  type PacoteDoCliente,
   type PontosCliente,
   type ProfissionalResumo,
   type ServicoResumo,
@@ -13,6 +14,7 @@ import { excluirAnotacao, salvarAnotacao } from '@/app/admin/(painel)/clientes/a
 import { EditarCliente } from '@/components/clientes/editar-cliente';
 import { FichaTecnica } from '@/components/clientes/ficha-tecnica';
 import { PontosDoCliente } from '@/components/fidelidade/pontos-cliente';
+import { ListaPacotes } from '@/components/pacotes/lista-pacotes';
 import { MenuWhatsApp } from '@/components/mensagens/menu-whatsapp';
 import { CabecalhoPagina } from '@/components/ui/cabecalho-pagina';
 import { Indicador } from '@/components/ui/indicador';
@@ -73,10 +75,11 @@ export default async function ClientePage({ params }: PageProps<'/admin/clientes
     if (erro instanceof ApiError && [400, 404].includes(erro.erro.statusCode)) notFound();
     throw erro;
   }
-  const [servicos, profissionais, pontos] = await Promise.all([
+  const [servicos, profissionais, pontos, pacotes] = await Promise.all([
     apiSalao<ServicoResumo[]>('/servicos').catch(() => []),
     apiSalao<ProfissionalResumo[]>('/profissionais').catch(() => []),
     apiSalao<PontosCliente>(`/fidelidade/clientes/${id}`).catch(() => null),
+    apiSalao<PacoteDoCliente[]>(`/clientes/${id}/pacotes`).catch(() => [] as PacoteDoCliente[]),
   ]);
   const [mensagens, origem] = await Promise.all([configMensagens(), origemDoSite()]);
 
@@ -239,6 +242,12 @@ export default async function ClientePage({ params }: PageProps<'/admin/clientes
                 pontos={pontos}
                 ehDono={salao.papel === 'DONO'}
               />
+            </Secao>
+          )}
+
+          {pacotes.length > 0 && (
+            <Secao titulo="Pacotes">
+              <ListaPacotes pacotes={pacotes} />
             </Secao>
           )}
 

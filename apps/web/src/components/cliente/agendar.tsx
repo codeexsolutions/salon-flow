@@ -5,10 +5,13 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Check, Clock } from 'lucide-react';
 import {
   formatarDuracao,
+  formatarPreco,
   formatarPrecoServico,
   JANELA_AGENDAMENTO_APP_DIAS,
+  PRAZO_CANCELAMENTO_CLIENTE_MIN,
   type HorariosLivresProfissional,
   type ServicoOnline,
+  type SinalAgendamento,
 } from '@salonflow/shared';
 import { agendarNoSalao, horariosPublicos } from '@/app/(cliente)/s/[slug]/actions';
 import { dataPorExtenso, hojeNoFuso, somarDias } from '@/lib/data-hora';
@@ -52,6 +55,7 @@ export function Agendar({
   );
   const [erro, setErro] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
+  const [sinalCriado, setSinalCriado] = useState<SinalAgendamento | null>(null);
   const [carregando, iniciarCarga] = useTransition();
   const [enviando, iniciarEnvio] = useTransition();
 
@@ -104,6 +108,7 @@ export function Agendar({
         inicio: escolha.inicio,
       });
       if (r.ok) {
+        setSinalCriado(r.dados.sinal);
         setConcluido(true);
         return;
       }
@@ -112,6 +117,25 @@ export function Agendar({
       const novos = await horariosPublicos(slug, servicoId, data);
       if (novos.ok) setHorarios(novos.dados);
     });
+  }
+
+  if (concluido && escolha && servico && sinalCriado?.status === 'PENDENTE') {
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-alerta/40 bg-alerta-suave p-6 text-center">
+        <p className="text-lg font-semibold">Horário reservado! Falta o sinal.</p>
+        <p className="text-sm">
+          {servico.nome} com {profissionalEscolhido?.nome} —{' '}
+          {dataPorExtenso(escolha.inicio.slice(0, 10))} às {escolha.inicio.slice(11)}.
+        </p>
+        <p className="text-sm">
+          Pague o sinal de <strong>{formatarPreco(sinalCriado.centavos)}</strong> por Pix para
+          garantir o horário. Sem o pagamento no prazo, a reserva é cancelada.
+        </p>
+        <Link href="/meus-agendamentos" className={`${classeBotaoPrimario} self-center`}>
+          Pagar o sinal por Pix
+        </Link>
+      </div>
+    );
   }
 
   if (concluido && escolha && servico) {
@@ -240,6 +264,14 @@ export function Agendar({
               servico.precoAPartirDe,
             )}
           </p>
+          {servico.sinalCentavos !== null && (
+            <p className="rounded-lg bg-alerta-suave px-3 py-2 text-xs">
+              Este serviço pede um <strong>sinal por Pix</strong> (cerca de{' '}
+              {formatarPreco(servico.sinalCentavos)}) para garantir o horário. O valor entra no
+              total do atendimento. Cancelando com {PRAZO_CANCELAMENTO_CLIENTE_MIN / 60} horas de
+              antecedência, o salão devolve; se faltar, o salão fica com ele.
+            </p>
+          )}
           {erro && (
             <p role="alert" className="text-sm text-perigo">
               {erro}

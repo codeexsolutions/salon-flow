@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { formatarDuracao, formatarPrecoServico, type ServicoResumo } from '@salonflow/shared';
-import { classeBotaoPrimario } from '@/components/ui/campo';
+import { classeBotaoPrimario, classeBotaoSecundario } from '@/components/ui/campo';
 import { apiSalao } from '@/lib/api/salao';
 import { obterContextoAdmin } from '@/lib/auth/contexto';
 
@@ -27,11 +27,16 @@ export default async function ServicosPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-3xl">Serviços</h1>
-        {ehDono && (
-          <Link href="/admin/servicos/novo" className={classeBotaoPrimario}>
-            Novo serviço
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/servicos/pacotes" className={classeBotaoSecundario}>
+            Pacotes
           </Link>
-        )}
+          {ehDono && (
+            <Link href="/admin/servicos/novo" className={classeBotaoPrimario}>
+              Novo serviço
+            </Link>
+          )}
+        </div>
       </div>
 
       {servicos.length === 0 ? (

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { OrigemAgendamento, StatusAgendamento } from '../enums.js';
 import type { IntervaloJornada } from './profissional.schema.js';
+import type { SinalAgendamento } from './sinal.schema.js';
 import { dataHoraLocalSchema, dataLocalSchema } from './comum.schema.js';
 
 export const criarAgendamentoSchema = z.object({
@@ -47,6 +48,8 @@ export interface AgendamentoAgenda {
   profissionalId: string;
   cliente: { id: string; nome: string; telefone: string | null };
   servico: { id: string; nome: string };
+  /** null = horário sem sinal. */
+  sinal: SinalAgendamento | null;
 }
 
 export interface ProfissionalNaAgenda {
@@ -109,6 +112,11 @@ export interface ServicoOnline {
   precoAPartirDe: boolean;
   duracaoMin: number;
   profissionais: { id: string; nome: string; precoCentavos: number; duracaoMin: number }[];
+  /**
+   * Sinal cobrado de qualquer cliente neste serviço (pelo preço do serviço).
+   * null = sem sinal, ou só para quem já faltou (o cliente vê ao agendar).
+   */
+  sinalCentavos: number | null;
 }
 
 /** Agendamento na lista "Meus agendamentos" do cliente (todos os salões). */
@@ -123,4 +131,6 @@ export interface MeuAgendamento {
   profissional: { nome: string };
   /** Se o cliente ainda pode cancelar pelo app. */
   podeCancelar: boolean;
+  /** Pix "copia e cola" só enquanto o sinal está pendente. */
+  sinal: (SinalAgendamento & { pixCopiaECola: string | null }) | null;
 }

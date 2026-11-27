@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Posts Instagram SalonFlow</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+:root{--escuro:#1c1c1e;--ouro:#f6c15c;--dourado:#a86d00;--nude:#f4ecdc;--creme:#fbf7ef;--tinta:#1a1a1c;--suave:#5c5c62;--borda:#e6dcc6;--verde:#2f7a52}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#888}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--tinta)}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;display:none;flex-direction:column;justify-content:center;padding:110px 90px 170px}
+.s.on{display:flex}
+.todos .s{display:flex;margin:20px auto}
+h1,h2,.t{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.025em;line-height:1.02}
+h1{font-size:108px;font-weight:800}
+h2{font-size:84px;font-weight:800}
+.sub{font-size:38px;line-height:1.35;margin-top:36px;max-width:820px}
+.eye{font-size:26px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;margin-bottom:34px}
+.esc{background:linear-gradient(150deg,#1c1c1e 0%,#26221b 55%,#4a3a1c 100%);color:#fff}
+.esc .eye,.esc em{color:var(--ouro)}
+.esc .sub{color:rgba(255,255,255,.78)}
+.clr{background:var(--creme)}
+.clr .eye{color:var(--dourado)}
+.clr .sub{color:var(--suave)}
+.clr em{color:var(--dourado)}
+.our{background:var(--ouro);color:#1a1405}
+.our .eye{color:#6b4a00}
+.our .grande{color:var(--escuro)}
+.our .sub{color:#3b2a05}
+em{font-style:normal}
+.rod{position:absolute;left:90px;right:90px;bottom:80px;display:flex;justify-content:space-between;align-items:center;font-size:28px}
+.marca{font:700 40px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+.esc .marca{color:#fff}.esc .marca b,.clr .marca b{color:var(--ouro)}
+.clr .marca b{color:var(--dourado)}
+.our .marca b{color:#fff}
+.marca b{font-weight:700}
+.dica{opacity:.7}
+.pts{display:flex;gap:10px}.pts i{width:14px;height:14px;border-radius:50%;background:currentColor;opacity:.25}.pts i.a{opacity:1}
+.circ{position:absolute;border-radius:50%;border:2px solid rgba(246,193,92,.18)}
+/* cartões */
+.card{background:#fff;border:2px solid var(--borda);border-radius:36px;padding:44px 48px;box-shadow:0 30px 60px -30px rgba(60,40,0,.25)}
+.esc .card{background:#232325;border-color:#3a3528;color:#fff;box-shadow:none}
+.lin{display:flex;justify-content:space-between;font-size:34px;padding:20px 0;border-top:2px dashed var(--borda)}
+.lin:first-of-type{border-top:0}
+.lin.tot{font-weight:700;border-top:3px solid var(--tinta)}
+.pill{display:inline-block;background:var(--nude);color:var(--dourado);border-radius:99px;padding:8px 26px;font-size:28px;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:18px;background:var(--escuro);color:var(--ouro);border-radius:28px;padding:30px 52px;font:700 40px 'Bricolage Grotesque',sans-serif}
+.esc .btn{background:var(--ouro);color:#1a1405}
+.our .btn{background:var(--escuro);color:var(--ouro)}
+/* agenda */
+.ag{display:grid;grid-template-columns:110px repeat(3,1fr);gap:14px;font-size:26px}
+.ag .h{font-weight:700;text-align:center;padding-bottom:10px}
+.ag .hr{color:var(--suave);padding-top:8px}
+.ag .c{border-radius:18px;padding:16px 18px;font-weight:600;line-height:1.2;min-height:96px}
+.ag .c small{display:block;font-weight:400;font-size:22px;opacity:.75;margin-top:4px}
+.c1{background:#fdeccc;color:#6b4a00}.c2{background:#e7f3ec;color:#225c3d}.c3{background:#e8f0f8;color:#24507a}.c4{background:#f6e3ea;color:#7a2a48}
+.vz{background:repeating-linear-gradient(135deg,#f1ece2 0 10px,#f8f5ef 10px 20px);border-radius:18px;min-height:96px}
+/* celular */
+.cel{width:380px;height:760px;border-radius:64px;background:#111;padding:16px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.cel .tl{width:100%;height:100%;border-radius:50px;background:var(--creme);overflow:hidden;padding:56px 28px 28px;color:var(--tinta);font-size:22px}
+.cel .tl .tt{font:800 34px 'Bricolage Grotesque',sans-serif;margin-bottom:20px;letter-spacing:-.02em}
+.hor{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.hor span{border:2px solid var(--borda);border-radius:14px;text-align:center;padding:12px 0;font-weight:600;background:#fff}
+.hor span.a{background:var(--escuro);color:var(--ouro);border-color:var(--escuro)}
+.mini{background:#fff;border:2px solid var(--borda);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.mini b{display:block;font-size:24px}
+.mini span{color:var(--suave)}
+/* listas */
+.lista{display:grid;gap:26px;margin-top:56px}
+.lista div{display:grid;grid-template-columns:92px 1fr;gap:28px;align-items:center;font-size:38px;line-height:1.25}
+.lista div b{width:92px;height:92px;border-radius:50%;background:var(--escuro);color:var(--ouro);display:grid;place-items:center;font:800 42px 'Bricolage Grotesque',sans-serif}
+.esc .lista div b{background:var(--ouro);color:#1a1405}
+.chk{display:grid;gap:30px;margin-top:60px}
+.chk div{display:flex;gap:28px;align-items:flex-start;font-size:40px;line-height:1.25}
+.chk div:before{content:'✓';flex:none;width:64px;height:64px;border-radius:50%;background:var(--ouro);color:#1a1405;display:grid;place-items:center;font-weight:800;font-size:36px;margin-top:-4px}
+.nichos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:48px}
+.nichos div{background:rgba(255,255,255,.06);border:2px solid rgba(246,193,92,.3);border-radius:32px;padding:26px 34px;font:700 40px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+.nichos div span{display:block;font-size:64px;margin-bottom:12px}
+.nichos div.full{grid-column:1/-1;text-align:center;background:var(--ouro);color:#1a1405;border-color:var(--ouro)}
+.grande{font:800 300px/0.9 'Bricolage Grotesque',sans-serif;color:var(--ouro);letter-spacing:-.05em}
+</style>
+</head>
+<body>
+
+<!-- ============ POST 1: Chegou o SalonFlow (5) ============ -->
+<section class="s esc" id="p1-1">
+  <div class="circ" style="width:900px;height:900px;right:-420px;top:-300px"></div>
+  <div class="circ" style="width:600px;height:600px;right:-260px;top:-150px"></div>
+  <div class="eye">Novo por aqui</div>
+  <h1>Seu negócio de beleza <em>sem caderno,</em> sem planilha e sem WhatsApp lotado.</h1>
+  <p class="sub">Conheça o SalonFlow: agenda, comandas e comissão automática num só lugar.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+
+<section class="s clr" id="p1-2">
+  <div class="eye">01 · Agenda</div>
+  <h2>A agenda de toda a equipe <em>numa tela só.</em></h2>
+  <div class="card" style="margin-top:60px">
+    <div class="ag">
+      <span></span><span class="h">Ana</span><span class="h">Bruno</span><span class="h">Carla</span>
+      <span class="hr">09:00</span><div class="c c1">Corte<small>Júlia</small></div><div class="c c2">Barba<small>Pedro</small></div><div class="vz"></div>
+      <span class="hr">10:00</span><div class="c c3">Escova<small>Marina</small></div><div class="vz"></div><div class="c c4">Unhas<small>Lia</small></div>
+      <span class="hr">11:00</span><div class="vz"></div><div class="c c1">Corte<small>Rafa</small></div><div class="c c2">Sobrancelha<small>Bia</small></div>
+    </div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i><i></i><i></i></span></div>
+</section>
+
+<section class="s clr" id="p1-3">
+  <div class="eye">02 · Comandas e comissão</div>
+  <h2>A comissão sai <em>calculada</em> a cada atendimento.</h2>
+  <div class="card" style="margin-top:60px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="t" style="font-size:42px;font-weight:800">Comanda · Júlia</span><span class="pill">Fechada</span></div>
+    <div class="lin"><span>Corte feminino · Ana</span><b>R$ 80,00</b></div>
+    <div class="lin"><span>Escova · Ana</span><b>R$ 50,00</b></div>
+    <div class="lin tot"><span>Total pago no Pix</span><span>R$ 130,00</span></div>
+    <div class="lin" style="color:var(--verde)"><span>Comissão da Ana (40%)</span><b>R$ 52,00</b></div>
+    <div class="lin"><span>Fica para o salão</span><b>R$ 78,00</b></div>
+  </div>
+  <p class="sub" style="font-size:32px">Sem calculadora e sem discussão no fim do mês.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i><i></i><i></i></span></div>
+</section>
+
+<section class="s esc" id="p1-4">
+  <div class="eye">03 · O diferencial</div>
+  <h2>E ainda: um app para seus <em>clientes</em> e um para sua <em>equipe.</em></h2>
+  <div style="display:flex;gap:50px;justify-content:center;margin-top:60px">
+    <div style="text-align:center"><div class="cel" style="height:620px"><div class="tl">
+      <div class="tt">Agendar</div>
+      <div class="mini"><b>Escova</b><span>R$ 50 · 45 min</span></div>
+      <div style="font-weight:700;margin-top:18px">Quinta, 14 de nov.</div>
+      <div class="hor"><span>09:00</span><span class="a">10:30</span><span>11:00</span><span>14:00</span><span>15:30</span><span>16:00</span></div>
+    </div></div><p style="font-size:30px;margin-top:26px;font-weight:700">Cliente agenda sozinho</p></div>
+    <div style="text-align:center"><div class="cel" style="height:620px"><div class="tl">
+      <div class="tt">Minhas comissões</div>
+      <div class="mini"><span>Este mês</span><b style="font-size:40px;color:var(--verde)">R$ 2.340,00</b></div>
+      <div class="mini"><b>Júlia · Corte</b><span>R$ 32,00</span></div>
+      <div class="mini"><b>Marina · Escova</b><span>R$ 20,00</span></div>
+    </div></div><p style="font-size:30px;margin-top:26px;font-weight:700">Equipe vê quanto ganhou</p></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i></i><i class="a"></i><i></i></span></div>
+</section>
+
+<section class="s our" id="p1-5">
+  <div class="eye">Teste agora</div>
+  <h1>Grátis na fase de testes.</h1>
+  <p class="sub">Sem cartão de crédito. A gente configura tudo junto com você.</p>
+  <div style="margin-top:80px"><span class="btn">Link na bio ↗</span></div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i></i><i></i><i class="a"></i></span></div>
+</section>
+
+<!-- ============ POST 2: Um clique, cinco coisas (3) ============ -->
+<section class="s esc" id="p2-1">
+  <div class="circ" style="width:800px;height:800px;left:-300px;bottom:-380px"></div>
+  <div class="eye">Como funciona</div>
+  <h1>Um clique. <em>Cinco coisas</em> resolvidas.</h1>
+  <div style="margin-top:110px"><span class="btn" style="font-size:52px;padding:40px 70px">✓ Fechar comanda</span></div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+
+<section class="s clr" id="p2-2">
+  <div class="eye">Ao fechar a comanda</div>
+  <h2>O SalonFlow faz <em>sozinho:</em></h2>
+  <div class="lista">
+    <div><b>1</b><span>Calcula a <strong>comissão</strong> do profissional</span></div>
+    <div><b>2</b><span>Dá baixa nos <strong>produtos</strong> do estoque</span></div>
+    <div><b>3</b><span>Lança o dinheiro no <strong>caixa</strong> e no faturamento</span></div>
+    <div><b>4</b><span>Soma os <strong>pontos de fidelidade</strong> do cliente</span></div>
+    <div><b>5</b><span>Envia o <strong>pedido de avaliação</strong> para o cliente</span></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i></span></div>
+</section>
+
+<section class="s esc" id="p2-3">
+  <div class="eye">Antes x depois</div>
+  <h2>O que você fazia à mão, <em>agora é um clique.</em></h2>
+  <p class="sub">Grátis na fase de testes. Sem cartão.</p>
+  <div style="margin-top:80px"><span class="btn">Link na bio ↗</span></div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i></span></div>
+</section>
+
+<!-- ============ POST 3: Para quem é (1) ============ -->
+<section class="s esc" id="p3-1">
+  <div class="eye">Para quem é</div>
+  <h2>Atende com <em>hora marcada?</em> O SalonFlow é para você.</h2>
+  <div class="nichos">
+    <div><span>✂️</span>Salões de beleza</div>
+    <div><span>💈</span>Barbearias</div>
+    <div><span>💅</span>Nail designers</div>
+    <div><span>✨</span>Designers de sobrancelha</div>
+    <div class="full">💆 Estética e spa</div>
+  </div>
+  <p class="sub" style="font-size:32px">Do profissional que atende sozinho ao salão com equipe.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Link na bio ↗</span></div>
+</section>
+
+<!-- ============ POST 4: 5 sinais (7) ============ -->
+<section class="s our" id="p4-1">
+  <div class="eye">Teste rápido</div>
+  <div class="grande">5</div>
+  <h1 style="font-size:96px;margin-top:20px">sinais de que seu negócio precisa sair do caderno</h1>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+<section class="s clr" id="p4-2"><div class="grande" style="color:var(--dourado)">1</div><h2 style="margin-top:60px;font-size:100px">Você passa o domingo <em>somando comissão</em> na calculadora.</h2><div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i></span></div></section>
+<section class="s clr" id="p4-3"><div class="grande" style="color:var(--dourado)">2</div><h2 style="margin-top:60px;font-size:100px">Responde WhatsApp <em>até de madrugada</em> só para marcar horário.</h2><div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i></span></div></section>
+<section class="s clr" id="p4-4"><div class="grande" style="color:var(--dourado)">3</div><h2 style="margin-top:60px;font-size:100px">O cliente <em>esquece o horário</em> e você só descobre quando a cadeira fica vazia.</h2><div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i></span></div></section>
+<section class="s clr" id="p4-5"><div class="grande" style="color:var(--dourado)">4</div><h2 style="margin-top:60px;font-size:100px">Descobre que o produto <em>acabou</em> na hora de usar.</h2><div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i></span></div></section>
+<section class="s clr" id="p4-6"><div class="grande" style="color:var(--dourado)">5</div><h2 style="margin-top:60px;font-size:100px">No fim do mês, não sabe <em>quanto sobrou</em> de verdade.</h2><div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i></span></div></section>
+<section class="s esc" id="p4-7">
+  <div class="eye">Marcou 2 ou mais?</div>
+  <h2>O SalonFlow resolve <em>os cinco.</em></h2>
+  <div class="chk" style="margin-top:50px">
+    <div>Comissão calculada a cada atendimento</div>
+    <div>Cliente agenda sozinho, 24 horas</div>
+    <div>Lembrete automático no celular</div>
+    <div>Estoque baixa sozinho</div>
+    <div>Faturamento com o resultado real</div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Teste grátis · link na bio ↗</span></div>
+</section>
+
+<!-- ============ POST 5: App do cliente (1) ============ -->
+<section class="s clr" id="p5-1">
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:50px;align-items:center;flex:1">
+    <div>
+      <div class="eye">App do cliente</div>
+      <h2 style="font-size:78px">Seu cliente agenda <em>sozinho.</em> 24 horas por dia.</h2>
+      <div class="chk" style="gap:24px;margin-top:50px">
+        <div style="font-size:32px">Escolhe serviço, profissional e horário</div>
+        <div style="font-size:32px">Recebe lembrete no celular</div>
+        <div style="font-size:32px">Junta pontos de fidelidade</div>
+      </div>
+    </div>
+    <div class="cel"><div class="tl">
+      <div class="tt">Com quem?</div>
+      <div style="display:flex;gap:6px;margin-bottom:22px"><span class="pill" style="font-size:20px;background:var(--escuro);color:var(--ouro)">Ana</span><span class="pill" style="font-size:20px">Bruno</span><span class="pill" style="font-size:20px">Carla</span></div>
+      <div class="tt" style="margin-bottom:8px">Quando?</div>
+      <div style="font-weight:700">Sábado, 16 de nov.</div>
+      <div class="hor"><span>08:00</span><span>09:30</span><span class="a">10:00</span><span>11:30</span><span>13:00</span><span>14:30</span><span>15:00</span><span>16:30</span><span>17:00</span></div>
+      <div style="margin-top:28px;background:var(--escuro);color:var(--ouro);border-radius:16px;text-align:center;padding:18px;font-weight:700;font-size:24px">Confirmar horário</div>
+    </div></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Sem baixar nada da loja</span></div>
+</section>
+
+<!-- ============ POST 6: Programa Fundadores (3) ============ -->
+<section class="s esc" id="p6-1">
+  <div class="circ" style="width:1000px;height:1000px;right:-480px;bottom:-460px"></div>
+  <div class="circ" style="width:640px;height:640px;right:-300px;bottom:-280px"></div>
+  <div class="eye">Programa Fundadores</div>
+  <h1 style="font-size:120px">Estamos escolhendo os <em>primeiros negócios</em> do SalonFlow.</h1>
+  <div style="margin-top:70px"><span class="pill" style="font-size:36px;padding:14px 36px;background:var(--ouro);color:#1a1405">Vagas limitadas</span></div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+<section class="s clr" id="p6-2">
+  <div class="eye">Quem entra agora ganha</div>
+  <h2>Vantagens de <em>fundador</em></h2>
+  <div class="chk">
+    <div>Grátis durante toda a fase de testes</div>
+    <div>Configuração feita junto com você</div>
+    <div>Preço de fundador garantido quando a cobrança começar</div>
+    <div>Contato direto para sugerir melhorias</div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i></span></div>
+</section>
+<section class="s our" id="p6-3">
+  <div class="eye">Como participar</div>
+  <h2>3 passos, 2 minutos.</h2>
+  <div class="lista" style="margin-top:70px">
+    <div><b>1</b><span>Toque no <strong>link da bio</strong></span></div>
+    <div><b>2</b><span>Cadastre seu negócio, <strong>sem cartão</strong></span></div>
+    <div><b>3</b><span>A gente te chama para <strong>configurar juntos</strong></span></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i></span></div>
+</section>
+
+<!-- ============ POST 7: Sinal por Pix (3) ============ -->
+<section class="s esc" id="p7-1">
+  <div class="circ" style="width:900px;height:900px;right:-420px;top:-300px"></div>
+  <div class="eye">Novo no SalonFlow</div>
+  <h1>Cliente marcou e <em>não apareceu?</em></h1>
+  <p class="sub">Agora você pode pedir um sinal por Pix para garantir o horário.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+
+<section class="s clr" id="p7-2">
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:50px;align-items:center">
+    <div>
+      <div class="eye">Sinal por Pix</div>
+      <h2 style="font-size:72px">Você decide <em>tudo:</em></h2>
+      <div class="chk" style="gap:24px;margin-top:44px">
+        <div style="font-size:32px">Em todos os serviços ou só nos que você escolher</div>
+        <div style="font-size:32px">De todos ou só de quem já faltou</div>
+        <div style="font-size:32px">Valor fixo ou porcentagem</div>
+        <div style="font-size:32px">Pix direto na sua chave, sem taxa</div>
+      </div>
+    </div>
+    <div class="cel"><div class="tl">
+      <div class="tt">Falta o sinal</div>
+      <div class="mini"><b>Progressiva</b><span>Sáb., 16/11 · 14:00</span></div>
+      <div style="background:#fbf0dc;border-radius:16px;padding:14px;text-align:center">
+        <div style="font-weight:700;margin-bottom:10px">Sinal de R$ 50,00</div>
+        <img src="qr-site.svg" alt="" style="width:180px;height:180px;display:block;margin:0 auto;background:#fff;padding:6px;border-radius:10px">
+        <div style="margin-top:12px;background:var(--escuro);color:var(--ouro);border-radius:12px;padding:12px;font-weight:700;font-size:20px">Copiar Pix</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i></span></div>
+</section>
+
+<section class="s our" id="p7-3">
+  <div class="eye">E se o cliente faltar?</div>
+  <h2>Faltou, o sinal fica com o salão.</h2>
+  <p class="sub">Cancelou com antecedência? O sistema avisa que é para devolver. Tudo registrado, sem discussão.</p>
+  <p class="sub" style="font-size:30px;margin-top:40px"><b>É opcional:</b> quem não quiser cobrar sinal continua igual.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i></span></div>
+</section>
+
+<!-- ============ POST 8: Pacotes (3) ============ -->
+<section class="s our" id="p8-1">
+  <div class="eye">Novo no SalonFlow</div>
+  <h1>Seu cliente paga antes e <span style="color:#fff">volta mais vezes.</span></h1>
+  <p class="sub">Pacotes de serviços com preço especial.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Arraste →</span></div>
+</section>
+
+<section class="s clr" id="p8-2">
+  <div class="eye">Como funciona</div>
+  <h2>Monte, venda e <em>acompanhe.</em></h2>
+  <div class="card" style="margin-top:56px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="t" style="font-size:42px;font-weight:800">4 escovas</span><span class="pill">R$ 160,00</span></div>
+    <div class="lin"><span>Escova</span><b>restam 3 de 4</b></div>
+    <div class="lin"><span>Válido até</span><b>15 de fev.</b></div>
+    <div class="lin" style="color:var(--verde)"><span>Economia para o cliente</span><b>R$ 40,00</b></div>
+  </div>
+  <div class="lista" style="margin-top:44px;gap:18px">
+    <div style="font-size:32px"><b style="width:64px;height:64px;font-size:30px">1</b><span>Venda na comanda, como um produto</span></div>
+    <div style="font-size:32px"><b style="width:64px;height:64px;font-size:30px">2</b><span>Nas próximas visitas: <strong>Usar pacote</strong></span></div>
+    <div style="font-size:32px"><b style="width:64px;height:64px;font-size:30px">3</b><span>O saldo aparece no app do cliente</span></div>
+  </div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i class="a"></i><i></i></span></div>
+</section>
+
+<section class="s esc" id="p8-3">
+  <div class="eye">E a comissão?</div>
+  <h2>Sai em cada sessão, <em>sem fazer conta.</em></h2>
+  <p class="sub">O profissional ganha sobre o valor da sessão do pacote, quando atende. Justo para todo mundo.</p>
+  <div style="margin-top:70px"><span class="btn">Teste grátis · link na bio ↗</span></div>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="pts"><i></i><i></i><i class="a"></i></span></div>
+</section>
+
+<!-- ============ POST 9: Painel + 2 apps (1) ============ -->
+<section class="s esc" id="p9-1">
+  <div class="eye">Tudo incluso</div>
+  <h2>Um painel para você. <em>Um app para sua equipe.</em> Um app para seus clientes.</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:64px">
+    <div class="card" style="padding:32px"><div class="t" style="font-size:38px;font-weight:800;color:var(--ouro)">Painel</div><p style="font-size:26px;margin-top:12px;line-height:1.35;opacity:.85">Agenda, comandas, caixa, comissões, estoque e faturamento</p></div>
+    <div class="card" style="padding:32px"><div class="t" style="font-size:38px;font-weight:800;color:var(--ouro)">Equipe</div><p style="font-size:26px;margin-top:12px;line-height:1.35;opacity:.85">Agenda do dia, ficha do cliente e quanto ganhou</p></div>
+    <div class="card" style="padding:32px"><div class="t" style="font-size:38px;font-weight:800;color:var(--ouro)">Clientes</div><p style="font-size:26px;margin-top:12px;line-height:1.35;opacity:.85">Agenda 24h, lembretes, pontos e pacotes</p></div>
+  </div>
+  <p class="sub" style="font-size:32px">Sem módulo extra. Sem baixar nada da loja.</p>
+  <div class="rod"><span class="marca">Salon<b>Flow</b></span><span class="dica">Grátis na fase de testes ↗</span></div>
+</section>
+
+
+<script>
+  const id = location.hash.slice(1);
+  if (id === 'todos') document.body.classList.add('todos');
+  else document.getElementById(id)?.classList.add('on');
+</script>
+</body>
+</html>

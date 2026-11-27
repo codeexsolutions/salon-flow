@@ -30,7 +30,7 @@ import { ContextoSalao } from '../../shared/tenant/contexto-salao.js';
 import { ClientesService } from '../clientes/clientes.service.js';
 import { ProfissionaisService } from '../profissionais/profissionais.service.js';
 import { ServicosService } from '../servicos/servicos.service.js';
-import { paraAgendamentoAgenda } from './agenda.mapper.js';
+import { paraAgendamentoAgenda, paraSinal } from './agenda.mapper.js';
 import { AgendamentosRepository } from './agendamentos.repository.js';
 import { avaliarHorario, horariosLivres, type Periodo } from './domain/disponibilidade.js';
 import {
@@ -38,7 +38,10 @@ import {
   clientePodeCancelar,
   primeiroHorarioApp,
 } from './domain/regras-cliente.js';
+import { pixCopiaECola } from './domain/pix.js';
+import { sinalAoMudarStatus } from './domain/sinal.js';
 import { podeMudarStatus, podeRemarcar } from './domain/status.js';
+import { SinalService } from './sinal.service.js';
 
 const MENSAGENS_RECUSA = {
   BLOQUEADO:
@@ -54,6 +57,7 @@ export class AgendaService {
     private readonly profissionais: ProfissionaisService,
     private readonly servicos: ServicosService,
     private readonly clientes: ClientesService,
+    private readonly sinal: SinalService,
     private readonly contexto: ContextoSalao,
   ) {}
 
@@ -186,6 +190,15 @@ export class AgendaService {
       origem: 'APP_CLIENTE',
       criadoPorId: usuario.id,
       somenteOnline: true,
+      // Sinal por Pix, se o salão cobra (calculado com o preço do profissional escolhido).
+      sinal: (precoCentavos, servicoExigeSinal) =>
+        this.sinal.paraNovoAgendamento({
+          clienteId: cliente.id,
+          clienteDispensado: cliente.dispensaSinal,
+          servicoExigeSinal,
+          precoCentavos,
+          agora,
+        }),
     });
   }
 
@@ -194,6 +207,10 @@ export class AgendaService {
       origem: 'SALAO' | 'APP_CLIENTE';
       criadoPorId: string;
       somenteOnline?: boolean;
+      sinal?: (
+        precoCentavos: number,
+        servicoExigeSinal: boolean,
+      ) => Promise<Awaited<ReturnType<SinalService['paraNovoAgendamento']>>>;
     },
   ) {
     await this.clientes.obter(dados.clienteId);
@@ -206,6 +223,7 @@ export class AgendaService {
 
     const periodo = this.periodo(dados.inicio, duracaoMin);
     await this.validarHorario(dados.profissionalId, dados.inicio, periodo, dados.encaixe);
+    const sinal = dados.sinal ? await dados.sinal(precoCentavos, opcoes.servico.exigeSinal) : null;
 
     const criado = await this.repository.inserirSemConflito({
       salaoId: this.contexto.salaoId,
@@ -218,6 +236,7 @@ export class AgendaService {
       observacoes: dados.observacoes,
       origem: dados.origem,
       criadoPorId: dados.criadoPorId,
+      ...sinal,
     });
     if (!criado) throw this.horarioOcupado();
     return criado;
@@ -245,6 +264,11 @@ export class AgendaService {
     return agendamentos;
   }
 
+  /** Preço gravado no agendamento (null se não existir neste salão). */
+  async precoDoAgendamento(id: string) {
+    return (await this.repository.buscar(this.contexto.salaoId, id))?.precoCentavos ?? null;
+  }
+
   /** Chamado ao fechar a comanda: os atendimentos dela ficam concluídos. */
   async concluirDaComanda(ids: string[]) {
     if (ids.length > 0) await this.repository.concluir(this.contexto.salaoId, ids);
@@ -265,6 +289,7 @@ export class AgendaService {
       servico: a.servico,
       profissional: a.profissional,
       podeCancelar: clientePodeCancelar(a.status, a.inicio, agora),
+      sinal: this.sinalDoCliente(a),
     }));
   }
 
@@ -278,7 +303,41 @@ export class AgendaService {
         `O cancelamento pelo app é possível até ${PRAZO_CANCELAMENTO_CLIENTE_MIN / 60} horas antes. Fale com o salão.`,
       );
     }
-    await this.repository.atualizarStatus(agendamento.salaoId, id, 'CANCELADO');
+    await this.repository.atualizarStatus(
+      agendamento.salaoId,
+      id,
+      'CANCELADO',
+      sinalAoMudarStatus('CANCELADO', agendamento.sinalStatus),
+    );
+  }
+
+  /** Sinal como o cliente vê; o Pix "copia e cola" só enquanto está pendente. */
+  private sinalDoCliente(
+    a: Parameters<typeof paraSinal>[0] & {
+      id: string;
+      status: string;
+      salao: {
+        configSinal: { chavePix: string; nomeRecebedor: string; cidadeRecebedor: string } | null;
+      };
+    },
+  ) {
+    const sinal = paraSinal(a);
+    if (!sinal) return null;
+    const conf = a.salao.configSinal;
+    const pendente = sinal.status === 'PENDENTE' && ['AGENDADO', 'CONFIRMADO'].includes(a.status);
+    return {
+      ...sinal,
+      pixCopiaECola:
+        pendente && conf?.chavePix
+          ? pixCopiaECola({
+              chave: conf.chavePix,
+              nome: conf.nomeRecebedor,
+              cidade: conf.cidadeRecebedor,
+              valorCentavos: sinal.centavos,
+              referencia: a.id,
+            })
+          : null,
+    };
   }
 
   /** Agenda do dia do profissional logado (app do profissional). */
@@ -333,7 +392,12 @@ export class AgendaService {
         `Não é possível mudar um agendamento ${atual.status.toLowerCase()} para ${status.toLowerCase()}.`,
       );
     }
-    return this.repository.atualizarStatus(this.contexto.salaoId, id, status);
+    return this.repository.atualizarStatus(
+      this.contexto.salaoId,
+      id,
+      status,
+      sinalAoMudarStatus(status, atual.sinalStatus),
+    );
   }
 
   private async buscar(id: string) {

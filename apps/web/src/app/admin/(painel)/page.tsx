@@ -15,6 +15,7 @@ import {
   type ComandaResumo,
   type ExtratoComissoes,
   type ProdutoResumo,
+  type SinalEmAberto,
   type SituacaoContrato,
   type VinculoSalao,
 } from '@salonflow/shared';
@@ -22,6 +23,7 @@ import { Indicador } from '@/components/ui/indicador';
 import { classeBotaoPrimario, classeBotaoSecundario } from '@/components/ui/campo';
 import { EstadoVazio } from '@/components/ui/estado-vazio';
 import { Secao } from '@/components/ui/secao';
+import { SinaisEmAberto } from '@/components/agenda/sinais-em-aberto';
 import { ROTULO_STATUS } from '@/lib/agenda';
 import { apiSalao } from '@/lib/api/salao';
 import { obterContextoAdmin, pode } from '@/lib/auth/contexto';
@@ -40,7 +42,7 @@ async function carregarResumo(salao: VinculoSalao) {
     comissoes: pode(salao, 'COMISSOES'),
     faturamento: pode(salao, 'FATURAMENTO'),
   };
-  const [agenda, comandas, caixaAtual, produtos, extrato, contratos] = await Promise.all([
+  const [agenda, comandas, caixaAtual, produtos, extrato, contratos, sinais] = await Promise.all([
     ver.agenda
       ? apiSalao<AgendaDia>(`/agenda?data=${hoje}`)
       : Promise.resolve<AgendaDia>({
@@ -62,6 +64,10 @@ async function carregarResumo(salao: VinculoSalao) {
     salao.papel === 'DONO'
       ? apiSalao<SituacaoContrato[]>('/contratos/situacao').catch(() => [] as SituacaoContrato[])
       : Promise.resolve([] as SituacaoContrato[]),
+    // Sinais por Pix para confirmar ou devolver.
+    ver.agenda
+      ? apiSalao<SinalEmAberto[]>('/sinais/em-aberto').catch(() => [] as SinalEmAberto[])
+      : Promise.resolve([] as SinalEmAberto[]),
   ]);
   const { caixa } = caixaAtual;
 
@@ -87,6 +93,7 @@ async function carregarResumo(salao: VinculoSalao) {
     faturado: fechadas.reduce((s, c) => s + c.totalCentavos, 0),
     quantidadeFechadas: fechadas.length,
     caixa,
+    sinais,
     estoqueBaixo: produtos.filter((p) => p.estoqueBaixo),
     semContrato: contratos.filter((c) => c.contrato?.status !== 'ATIVO').length,
     pendenteComissoes: extrato?.profissionais.reduce((s, p) => s + p.pendenteCentavos, 0) ?? null,
@@ -135,6 +142,8 @@ export default async function PainelInicioPage() {
           <span className="shrink-0 font-medium text-perigo">Ver contratos</span>
         </Link>
       )}
+
+      {r.sinais.length > 0 && <SinaisEmAberto sinais={r.sinais} fuso={fuso} />}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo do dia">
         {r.ver.agenda && (

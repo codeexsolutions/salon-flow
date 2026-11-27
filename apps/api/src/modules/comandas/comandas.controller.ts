@@ -13,6 +13,8 @@ import {
   adicionarItemComandaSchema,
   atualizarComandaSchema,
   atualizarItemComandaSchema,
+  usarPacoteItemSchema,
+  type UsarPacoteItemInput,
   criarComandaSchema,
   dataAtendimentoComandaSchema,
   dataLocalSchema,
@@ -34,7 +36,7 @@ import {
   RotaDoSalao,
   SomentePapeis,
 } from '../../shared/tenant/rota-do-salao.decorator.js';
-import { paraComandaDetalhe, paraComandaResumo } from './comandas.mapper.js';
+import { paraComandaDetalhe, paraComandaResumo, type ComandaCompleta } from './comandas.mapper.js';
 import { ComandasService } from './comandas.service.js';
 
 /** Comandas: abertura, itens, desconto, fechamento (com comissões) e cancelamento. */
@@ -43,6 +45,12 @@ import { ComandasService } from './comandas.service.js';
 @Controller('comandas')
 export class ComandasController {
   constructor(private readonly service: ComandasService) {}
+
+  /** Detalhe da comanda com o sinal já pago nos agendamentos dela. */
+  private async detalhe(comanda: Promise<ComandaCompleta>) {
+    const c = await comanda;
+    return paraComandaDetalhe(c, await this.service.sinalPago(c));
+  }
 
   /** GET /comandas?data=AAAA-MM-DD — abertas + fechadas/canceladas no dia. */
   @Get()
@@ -55,12 +63,12 @@ export class ComandasController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Body(new ZodValidationPipe(criarComandaSchema)) dados: CriarComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.criar(dados, usuario.id));
+    return this.detalhe(this.service.criar(dados, usuario.id));
   }
 
   @Get(':id')
   async buscar(@Param('id', ParseUUIDPipe) id: string) {
-    return paraComandaDetalhe(await this.service.buscar(id));
+    return this.detalhe(this.service.buscar(id));
   }
 
   @Patch(':id')
@@ -68,7 +76,7 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(atualizarComandaSchema)) dados: AtualizarComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.atualizar(id, dados));
+    return this.detalhe(this.service.atualizar(id, dados));
   }
 
   @Post(':id/itens')
@@ -76,7 +84,7 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(adicionarItemComandaSchema)) dados: AdicionarItemComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.adicionarItem(id, dados));
+    return this.detalhe(this.service.adicionarItem(id, dados));
   }
 
   @Patch(':id/itens/:itemId')
@@ -85,7 +93,17 @@ export class ComandasController {
     @Param('itemId', ParseUUIDPipe) itemId: string,
     @Body(new ZodValidationPipe(atualizarItemComandaSchema)) dados: AtualizarItemComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.atualizarItem(id, itemId, dados));
+    return this.detalhe(this.service.atualizarItem(id, itemId, dados));
+  }
+
+  /** Usa (ou deixa de usar) uma sessão de pacote do cliente neste serviço. */
+  @Patch(':id/itens/:itemId/pacote')
+  async usarPacote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body(new ZodValidationPipe(usarPacoteItemSchema)) dados: UsarPacoteItemInput,
+  ) {
+    return this.detalhe(this.service.usarPacote(id, itemId, dados));
   }
 
   @Delete(':id/itens/:itemId')
@@ -93,7 +111,7 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('itemId', ParseUUIDPipe) itemId: string,
   ) {
-    return paraComandaDetalhe(await this.service.removerItem(id, itemId));
+    return this.detalhe(this.service.removerItem(id, itemId));
   }
 
   @Post(':id/fechar')
@@ -102,7 +120,7 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(fecharComandaSchema)) dados: FecharComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.fechar(id, dados, usuario.id));
+    return this.detalhe(this.service.fechar(id, dados, usuario.id));
   }
 
   /** Lançamento atrasado: dia em que o atendimento aconteceu. Só o dono. */
@@ -112,7 +130,7 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(dataAtendimentoComandaSchema)) dados: DataAtendimentoComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.definirDataAtendimento(id, dados));
+    return this.detalhe(this.service.definirDataAtendimento(id, dados));
   }
 
   /** Reabre comanda fechada para correção. Só o dono. */
@@ -123,11 +141,11 @@ export class ComandasController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(reabrirComandaSchema)) dados: ReabrirComandaInput,
   ) {
-    return paraComandaDetalhe(await this.service.reabrir(id, dados, usuario.id));
+    return this.detalhe(this.service.reabrir(id, dados, usuario.id));
   }
 
   @Post(':id/cancelar')
   async cancelar(@Param('id', ParseUUIDPipe) id: string) {
-    return paraComandaDetalhe(await this.service.cancelar(id));
+    return this.detalhe(this.service.cancelar(id));
   }
 }

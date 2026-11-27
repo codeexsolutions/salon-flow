@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  UsarPacoteItemInput,
   AdicionarItemComandaInput,
   AtualizarComandaInput,
   AtualizarItemComandaInput,
@@ -16,6 +17,7 @@ import {
 } from '../../shared/errors/domain.error.js';
 import { ContextoSalao } from '../../shared/tenant/contexto-salao.js';
 import { AgendaService } from '../agenda/agenda.service.js';
+import { SinalService } from '../agenda/sinal.service.js';
 import { CaixaService } from '../caixa/caixa.service.js';
 import { ClientesService } from '../clientes/clientes.service.js';
 import { calcularFechamento } from '../comissoes/domain/calculo.js';
@@ -23,6 +25,7 @@ import { ComissoesService } from '../comissoes/comissoes.service.js';
 import { MaquininhasService } from '../comissoes/maquininhas.service.js';
 import { FidelidadeService } from '../fidelidade/fidelidade.service.js';
 import { NotificacoesService } from '../notificacoes/notificacoes.service.js';
+import { PacotesService } from '../pacotes/pacotes.service.js';
 import { ProdutosService } from '../produtos/produtos.service.js';
 import { ServicosService } from '../servicos/servicos.service.js';
 import { ComandasRepository, type DestinoCaixa, type NovoItem } from './comandas.repository.js';
@@ -38,6 +41,7 @@ export class ComandasService {
   constructor(
     private readonly repository: ComandasRepository,
     private readonly agenda: AgendaService,
+    private readonly sinal: SinalService,
     private readonly clientes: ClientesService,
     private readonly servicos: ServicosService,
     private readonly comissoes: ComissoesService,
@@ -46,6 +50,7 @@ export class ComandasService {
     private readonly caixa: CaixaService,
     private readonly fidelidade: FidelidadeService,
     private readonly notificacoes: NotificacoesService,
+    private readonly pacotes: PacotesService,
     private readonly contexto: ContextoSalao,
   ) {}
 
@@ -95,9 +100,23 @@ export class ComandasService {
   }
 
   async adicionarItem(id: string, dados: AdicionarItemComandaInput) {
-    await this.buscarAberta(id);
+    const comanda = await this.buscarAberta(id);
 
-    if (dados.tipo === 'SERVICO') {
+    if (dados.tipo === 'PACOTE') {
+      if (!comanda.clienteId) {
+        throw new RegraDeNegocioError(
+          'PACOTE_SEM_CLIENTE',
+          'Escolha o cliente da comanda antes de vender um pacote.',
+        );
+      }
+      const pacote = await this.pacotes.paraVenda(dados.pacoteId);
+      await this.repository.adicionarItem(this.contexto.salaoId, id, {
+        tipo: 'PACOTE',
+        pacoteId: pacote.id,
+        descricao: 'Pacote: ' + pacote.nome,
+        valorCentavos: pacote.precoCentavos,
+      });
+    } else if (dados.tipo === 'SERVICO') {
       const opcoes = await this.servicos.opcoesDeAgendamento(dados.servicoId, dados.profissionalId);
       await this.repository.adicionarItem(this.contexto.salaoId, id, {
         tipo: 'SERVICO',
@@ -132,6 +151,12 @@ export class ComandasService {
     const item = comanda.itens.find((i) => i.id === itemId);
     if (!item) throw new NaoEncontradoError('Item');
 
+    if (item.pacoteClienteId && dados.valorCentavos !== undefined) {
+      throw new RegraDeNegocioError(
+        'ITEM_DE_PACOTE',
+        'Este serviço está sendo pago com o pacote. Desfaça o uso do pacote para mudar o valor.',
+      );
+    }
     if (dados.profissionalId !== undefined && dados.profissionalId !== item.profissionalId) {
       if (item.tipo !== 'SERVICO' || !item.servicoId) {
         throw new RegraDeNegocioError(
@@ -149,6 +174,51 @@ export class ComandasService {
     return this.buscar(id);
   }
 
+  /**
+   * Usa uma sessão do pacote do cliente neste serviço (o item fica com valor 0 e a
+   * comissão sai sobre o valor da sessão) ou desfaz, voltando ao preço normal.
+   */
+  async usarPacote(id: string, itemId: string, { pacoteClienteId }: UsarPacoteItemInput) {
+    const comanda = await this.buscarAberta(id);
+    const item = comanda.itens.find((i) => i.id === itemId);
+    if (!item) throw new NaoEncontradoError('Item');
+    if (item.tipo !== 'SERVICO' || !item.servicoId) {
+      throw new RegraDeNegocioError('ITEM_NAO_E_SERVICO', 'Pacote só vale para serviços.');
+    }
+
+    let dados: {
+      valorCentavos: number;
+      pacoteClienteId: string | null;
+      valorPacoteCentavos: number | null;
+    };
+    if (pacoteClienteId) {
+      if (!comanda.clienteId) {
+        throw new RegraDeNegocioError('COMANDA_SEM_CLIENTE', 'Escolha o cliente da comanda.');
+      }
+      const { valorSessaoCentavos } = await this.pacotes.sessaoParaUso({
+        pacoteClienteId,
+        clienteId: comanda.clienteId,
+        servicoId: item.servicoId,
+        ignorarItemId: item.id,
+      });
+      dados = { valorCentavos: 0, pacoteClienteId, valorPacoteCentavos: valorSessaoCentavos };
+    } else {
+      // Volta ao preço: o do agendamento, se veio de um; senão, o do profissional.
+      const agendado = item.agendamentoId
+        ? await this.agenda.precoDoAgendamento(item.agendamentoId)
+        : null;
+      const preco =
+        agendado ??
+        (await this.servicos.opcoesDeAgendamento(item.servicoId, item.profissionalId ?? undefined))
+          .profissionais[0].precoCentavos;
+      dados = { valorCentavos: preco, pacoteClienteId: null, valorPacoteCentavos: null };
+    }
+    if (!(await this.repository.atualizarItem(this.contexto.salaoId, id, itemId, dados))) {
+      throw this.naoEstaAberta();
+    }
+    return this.buscar(id);
+  }
+
   async removerItem(id: string, itemId: string) {
     await this.buscarAberta(id);
     if (!(await this.repository.removerItem(this.contexto.salaoId, id, itemId))) {
@@ -158,7 +228,17 @@ export class ComandasService {
   }
 
   async atualizar(id: string, dados: AtualizarComandaInput) {
-    await this.buscarAberta(id);
+    const comanda = await this.buscarAberta(id);
+    if (
+      dados.clienteId !== undefined &&
+      dados.clienteId !== comanda.clienteId &&
+      comanda.itens.some((i) => i.pacoteClienteId || i.tipo === 'PACOTE')
+    ) {
+      throw new RegraDeNegocioError(
+        'COMANDA_COM_PACOTE',
+        'Esta comanda tem pacote vendido ou usado. Remova esses itens antes de trocar o cliente.',
+      );
+    }
     if (dados.clienteId) await this.clientes.obter(dados.clienteId);
     return this.repository.atualizar(this.contexto.salaoId, id, dados);
   }
@@ -173,6 +253,13 @@ export class ComandasService {
     usuarioId: string,
   ) {
     const comanda = await this.buscarAberta(id);
+    if (!comanda.clienteId && comanda.itens.some((i) => i.tipo === 'PACOTE')) {
+      throw new RegraDeNegocioError(
+        'PACOTE_SEM_CLIENTE',
+        'Escolha o cliente da comanda para vender um pacote.',
+      );
+    }
+    await this.pacotes.conferirUsos(comanda.itens);
     const fuso = this.contexto.fusoHorario;
     const hoje = this.hoje();
     const dataAtendimento = comanda.competenciaEm
@@ -231,6 +318,7 @@ export class ComandasService {
     await this.agenda.concluirDaComanda(
       comanda.itens.map((i) => i.agendamentoId).filter((a): a is string => !!a),
     );
+    await this.pacotes.registrarVendas(id, comanda.clienteId, new Date());
     await this.fidelidade.creditarComanda(id, usuarioId);
     await this.notificacoes.pedirAvaliacao(id);
     return fechada;
@@ -274,6 +362,7 @@ export class ComandasService {
         `Só é possível reabrir comandas dos últimos ${LIMITE_DIAS_RETROATIVOS} dias.`,
       );
     }
+    const pacotesVendidos = await this.pacotes.conferirReabertura(id);
     const r = await this.repository.reabrir(this.contexto.salaoId, id, motivo, usuarioId);
     if (r === 'REPASSE') {
       throw new RegraDeNegocioError(
@@ -284,6 +373,7 @@ export class ComandasService {
     if (r === 'NAO_FECHADA') {
       throw new ConflitoError('COMANDA_NAO_FECHADA', 'Só é possível reabrir comanda fechada.');
     }
+    await this.pacotes.desfazerVendas(pacotesVendidos);
     await this.fidelidade.estornarComanda(id);
     await this.notificacoes.cancelarPedidoAvaliacao(id);
     return this.buscar(id);
@@ -295,6 +385,14 @@ export class ComandasService {
       throw this.naoEstaAberta();
     }
     return this.buscar(id);
+  }
+
+  /** Sinal pago por Pix nos agendamentos da comanda (o front lança como pagamento Pix). */
+  sinalPago(comanda: { status: string; itens: { agendamentoId: string | null }[] }) {
+    if (comanda.status !== 'ABERTA') return Promise.resolve(0);
+    return this.sinal.sinalPago(
+      comanda.itens.map((i) => i.agendamentoId).filter((a): a is string => !!a),
+    );
   }
 
   private async buscarAberta(id: string) {

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
-import type { SalaoConfiguracao } from '@salonflow/shared';
+import type { ConfigSinal, SalaoConfiguracao } from '@salonflow/shared';
 import { FormSalao } from '@/components/configuracoes/form-salao';
+import { FormSinal } from '@/components/configuracoes/form-sinal';
 import { CabecalhoPagina } from '@/components/ui/cabecalho-pagina';
 import { classeBotaoSecundario } from '@/components/ui/campo';
 import { apiSalao } from '@/lib/api/salao';
@@ -14,7 +15,10 @@ export default async function ConfiguracoesPage() {
   if (salao.papel !== 'DONO') {
     return <p className="text-sm text-suave">Apenas o dono do salão altera as configurações.</p>;
   }
-  const dados = await apiSalao<SalaoConfiguracao>('/saloes/atual');
+  const [dados, sinal] = await Promise.all([
+    apiSalao<SalaoConfiguracao>('/saloes/atual'),
+    apiSalao<ConfigSinal>('/sinal/config'),
+  ]);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -28,6 +32,7 @@ export default async function ConfiguracoesPage() {
         }
       />
       <FormSalao salao={dados} />
+      <FormSinal config={sinal} />
     </div>
   );
 }

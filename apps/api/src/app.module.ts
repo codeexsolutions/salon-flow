@@ -9,6 +9,7 @@ import { CaixaModule } from './modules/caixa/caixa.module.js';
 import { ClientesModule } from './modules/clientes/clientes.module.js';
 import { FidelidadeModule } from './modules/fidelidade/fidelidade.module.js';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
+import { PacotesModule } from './modules/pacotes/pacotes.module.js';
 import { ComandasModule } from './modules/comandas/comandas.module.js';
 import { ComissoesModule } from './modules/comissoes/comissoes.module.js';
 import { ContratosModule } from './modules/contratos/contratos.module.js';
@@ -42,6 +43,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module.js';
     ComissoesModule,
     ProdutosModule,
     CaixaModule,
+    PacotesModule,
     ComandasModule,
     EquipeModule,
     FaturamentoModule,

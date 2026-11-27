@@ -5,10 +5,15 @@ import { useState, useTransition } from 'react';
 import {
   formatarPreco,
   montarMensagem,
+  ROTULO_STATUS_SINAL,
   type AgendamentoAgenda,
   type ProfissionalNaAgenda,
 } from '@salonflow/shared';
-import { alterarStatusAgendamento, remarcarAgendamento } from '@/app/admin/(painel)/agenda/actions';
+import {
+  acaoSinal,
+  alterarStatusAgendamento,
+  remarcarAgendamento,
+} from '@/app/admin/(painel)/agenda/actions';
 import { abrirComandaDoAgendamento } from '@/app/admin/(painel)/comandas/actions';
 import { ACOES_STATUS, linkWhatsApp, ROTULO_STATUS } from '@/lib/agenda';
 import { dataLocal, dataPorExtenso, horaLocal } from '@/lib/data-hora';
@@ -50,6 +55,15 @@ export function DetalheAgendamento({
     setErro(null);
     iniciar(async () => {
       const r = await alterarStatusAgendamento(agendamento.id, status);
+      if (r.ok) aoConcluir();
+      else setErro(r.erro);
+    });
+  }
+
+  function sinal(acao: 'confirmar' | 'devolvido') {
+    setErro(null);
+    iniciar(async () => {
+      const r = await acaoSinal(agendamento.id, acao);
       if (r.ok) aoConcluir();
       else setErro(r.erro);
     });
@@ -129,6 +143,30 @@ export function DetalheAgendamento({
             <span className="ml-2 text-xs text-suave">(agendado pelo app)</span>
           )}
         </dd>
+        {agendamento.sinal && (
+          <>
+            <dt className="text-suave">Sinal</dt>
+            <dd>
+              {formatarPreco(agendamento.sinal.centavos)} ·{' '}
+              <span
+                className={
+                  agendamento.sinal.status === 'PENDENTE' ||
+                  agendamento.sinal.status === 'A_DEVOLVER'
+                    ? 'font-medium text-alerta'
+                    : undefined
+                }
+              >
+                {ROTULO_STATUS_SINAL[agendamento.sinal.status]}
+              </span>
+              {agendamento.sinal.expiraEm && (
+                <span className="block text-xs text-suave">
+                  Se não for confirmado até {horaLocal(agendamento.sinal.expiraEm, fusoHorario)}, o
+                  horário é cancelado.
+                </span>
+              )}
+            </dd>
+          </>
+        )}
         {agendamento.observacoes && (
           <>
             <dt className="text-suave">Observações</dt>
@@ -136,6 +174,38 @@ export function DetalheAgendamento({
           </>
         )}
       </dl>
+
+      {agendamento.sinal?.status === 'PENDENTE' && (
+        <div className="flex flex-col gap-1 rounded-lg bg-alerta-suave p-3">
+          <p className="text-xs">
+            Confira no banco se o Pix de {formatarPreco(agendamento.sinal.centavos)} chegou.
+          </p>
+          <button
+            type="button"
+            disabled={pendente}
+            onClick={() => sinal('confirmar')}
+            className={`${classeBotaoPrimario} self-start`}
+          >
+            Confirmar sinal
+          </button>
+        </div>
+      )}
+      {agendamento.sinal?.status === 'A_DEVOLVER' && (
+        <div className="flex flex-col gap-1 rounded-lg bg-alerta-suave p-3">
+          <p className="text-xs">
+            O cliente cancelou com o sinal pago. Devolva {formatarPreco(agendamento.sinal.centavos)}{' '}
+            pelo banco e registre aqui.
+          </p>
+          <button
+            type="button"
+            disabled={pendente}
+            onClick={() => sinal('devolvido')}
+            className={`${classeBotaoSecundario} self-start`}
+          >
+            Sinal devolvido
+          </button>
+        </div>
+      )}
 
       {podeAbrirComanda && (
         <button

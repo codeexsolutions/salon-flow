@@ -45,6 +45,8 @@ export const atualizarClienteSchema = z.object({
     .transform((v) => v || null)
     .nullable(),
   recebeNotificacoes: z.boolean(),
+  /** Dispensa o sinal ao agendar pelo app (cliente de confiança). */
+  dispensaSinal: z.boolean().optional(),
 });
 export type AtualizarClienteInput = z.infer<typeof atualizarClienteSchema>;
 
@@ -93,6 +95,7 @@ export interface ClienteNaLista extends IndicadoresCliente {
   /** AAAA-MM-DD */
   nascimento: string | null;
   recebeNotificacoes: boolean;
+  dispensaSinal: boolean;
   criadoEm: string;
 }
 

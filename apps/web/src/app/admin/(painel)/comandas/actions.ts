@@ -68,6 +68,24 @@ export async function atualizarItem(
   return sucesso(undefined);
 }
 
+/** Usa uma sessão do pacote do cliente no serviço (null = cobra normalmente). */
+export async function usarPacoteNoItem(
+  id: string,
+  itemId: string,
+  pacoteClienteId: string | null,
+): Promise<Resultado> {
+  try {
+    await apiSalao(`/comandas/${id}/itens/${itemId}/pacote`, {
+      method: 'PATCH',
+      body: { pacoteClienteId },
+    });
+  } catch (erro) {
+    return falha(erro);
+  }
+  atualizar(id);
+  return sucesso(undefined);
+}
+
 export async function removerItem(id: string, itemId: string): Promise<Resultado> {
   try {
     await apiSalao(`/comandas/${id}/itens/${itemId}`, { method: 'DELETE' });

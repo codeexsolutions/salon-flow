@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { STATUS_QUE_OCUPAM, type StatusAgendamento } from '@salonflow/shared';
+import {
+  STATUS_QUE_OCUPAM,
+  type ConfigSinalInput,
+  type StatusAgendamento,
+  type StatusSinal,
+} from '@salonflow/shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../shared/database/prisma.service.js';
 
@@ -93,7 +98,15 @@ export class AgendamentosRepository {
     return this.prisma.agendamento.findMany({
       where: { cliente: { usuarioId }, inicio: { gte: desde } },
       include: {
-        salao: { select: { nome: true, slug: true, fusoHorario: true, telefone: true } },
+        salao: {
+          select: {
+            nome: true,
+            slug: true,
+            fusoHorario: true,
+            telefone: true,
+            configSinal: { select: { chavePix: true, nomeRecebedor: true, cidadeRecebedor: true } },
+          },
+        },
         servico: { select: { nome: true } },
         profissional: { select: { nome: true } },
       },
@@ -139,12 +152,103 @@ export class AgendamentosRepository {
     });
   }
 
-  atualizarStatus(salaoId: string, id: string, status: StatusAgendamento) {
+  /** Muda o status; `sinalStatus` undefined = não mexe no sinal. */
+  atualizarStatus(
+    salaoId: string,
+    id: string,
+    status: StatusAgendamento,
+    sinalStatus?: StatusSinal | null,
+  ) {
     return this.prisma.agendamento.update({
       where: { id, salaoId },
-      data: { status },
+      data: {
+        status,
+        ...(sinalStatus !== undefined && {
+          sinalStatus,
+          ...(sinalStatus === null && { sinalCentavos: null, sinalExpiraEm: null }),
+        }),
+      },
       include: comDetalhes,
     });
+  }
+
+  // ---- Sinal ----
+
+  configSinal(salaoId: string) {
+    return this.prisma.configSinal.findUnique({ where: { salaoId } });
+  }
+
+  salvarConfigSinal(salaoId: string, dados: ConfigSinalInput) {
+    return this.prisma.configSinal.upsert({
+      where: { salaoId },
+      create: { ...dados, salaoId },
+      update: dados,
+    });
+  }
+
+  contarFaltas(salaoId: string, clienteId: string) {
+    return this.prisma.agendamento.count({ where: { salaoId, clienteId, status: 'FALTOU' } });
+  }
+
+  /** Sinal pendente → pago (só de atendimento ainda em aberto). False = nada mudou. */
+  async confirmarSinal(salaoId: string, id: string, usuarioId: string) {
+    const r = await this.prisma.agendamento.updateMany({
+      where: { id, salaoId, sinalStatus: 'PENDENTE', status: { in: ['AGENDADO', 'CONFIRMADO'] } },
+      data: {
+        sinalStatus: 'PAGO',
+        sinalPagoEm: new Date(),
+        sinalConfirmadoPorId: usuarioId,
+        sinalExpiraEm: null,
+      },
+    });
+    return r.count === 1;
+  }
+
+  async marcarSinalDevolvido(salaoId: string, id: string) {
+    const r = await this.prisma.agendamento.updateMany({
+      where: { id, salaoId, sinalStatus: 'A_DEVOLVER' },
+      data: { sinalStatus: 'DEVOLVIDO' },
+    });
+    return r.count === 1;
+  }
+
+  /** Sinais aguardando confirmação (horário em aberto) ou a devolver. */
+  sinaisEmAberto(salaoId: string) {
+    return this.prisma.agendamento.findMany({
+      where: {
+        salaoId,
+        OR: [
+          { sinalStatus: 'PENDENTE', status: { in: ['AGENDADO', 'CONFIRMADO'] } },
+          { sinalStatus: 'A_DEVOLVER' },
+        ],
+      },
+      include: { ...comDetalhes, profissional: { select: { nome: true } } },
+      orderBy: { inicio: 'asc' },
+      take: 50,
+    });
+  }
+
+  /** Soma dos sinais pagos destes agendamentos (entram como Pix na comanda). */
+  async sinalPago(salaoId: string, ids: string[]) {
+    if (ids.length === 0) return 0;
+    const r = await this.prisma.agendamento.aggregate({
+      where: { salaoId, id: { in: ids }, sinalStatus: 'PAGO' },
+      _sum: { sinalCentavos: true },
+    });
+    return r._sum.sinalCentavos ?? 0;
+  }
+
+  /** Sistema todo: horários com sinal vencido sem pagamento são cancelados (liberam a agenda). */
+  async expirarSinais(agora: Date) {
+    const r = await this.prisma.agendamento.updateMany({
+      where: {
+        sinalStatus: 'PENDENTE',
+        sinalExpiraEm: { lt: agora },
+        status: { in: ['AGENDADO', 'CONFIRMADO'] },
+      },
+      data: { status: 'CANCELADO', sinalStatus: null, sinalCentavos: null, sinalExpiraEm: null },
+    });
+    return r.count;
   }
 
   private async ocupadoComTrava(tx: Tx, salaoId: string, h: NovoHorario, ignorarId?: string) {

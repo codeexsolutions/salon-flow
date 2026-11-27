@@ -19,6 +19,7 @@ export function paraServicoResumo(s: ServicoComContagem): ServicoResumo {
     precoAPartirDe: s.precoAPartirDe,
     duracaoMin: s.duracaoMin,
     visivelOnline: s.visivelOnline,
+    exigeSinal: s.exigeSinal,
     ativo: s.ativo,
     totalProfissionais: s._count.profissionais,
   };

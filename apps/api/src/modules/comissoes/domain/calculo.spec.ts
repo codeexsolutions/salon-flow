@@ -80,6 +80,22 @@ describe('calcularFechamento', () => {
     expect(f.itens.map((i) => i.comissaoCentavos)).toEqual([3000, 2000]);
   });
 
+  it('sessão de pacote: valor 0 na comanda, comissão sobre o valor da sessão', () => {
+    const f = calcularFechamento({
+      ...base,
+      itens: [{ ...base.itens[0], valorCentavos: 0, valorPacoteCentavos: 4000 }, base.itens[1]],
+      descontoCentavos: 400,
+      pagamentos: [{ forma: 'CREDITO', valorCentavos: 3600 }],
+      sobreLiquido: true,
+    });
+    expect(f.totalCentavos).toBe(3600);
+    // Desconto e taxa ficam só no item pago; a sessão não é afetada.
+    expect(f.itens[0].descontoRateadoCentavos).toBe(0);
+    expect(f.itens[0].taxaRateadaCentavos).toBe(0);
+    expect(f.itens[0].baseComissaoCentavos).toBe(4000);
+    expect(f.itens[0].comissaoCentavos).toBe(2000);
+  });
+
   it('rateia o desconto proporcionalmente entre os itens', () => {
     const f = calcularFechamento({
       ...base,

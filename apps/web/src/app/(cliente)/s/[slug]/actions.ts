@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import {
   agendarPeloAppSchema,
+  type AgendamentoAgenda,
   type AgendarPeloAppInput,
+  type SinalAgendamento,
   type HorariosLivresProfissional,
 } from '@salonflow/shared';
 import { api, ApiError } from '@/lib/api/client';
@@ -38,15 +40,16 @@ export async function horariosPublicos(
 export async function agendarNoSalao(
   slug: string,
   entrada: AgendarPeloAppInput,
-): Promise<ResultadoPublico> {
+): Promise<ResultadoPublico<{ sinal: SinalAgendamento | null }>> {
   const sessao = await obterSessao();
   if (!sessao) return { ok: false, erro: 'Entre para confirmar.', precisaLogin: true };
 
   const validacao = agendarPeloAppSchema.safeParse(entrada);
   if (!validacao.success) return { ok: false, erro: 'Escolha serviço, profissional e horário.' };
 
+  let criado: AgendamentoAgenda;
   try {
-    await api(`${caminho(slug)}/agendamentos`, {
+    criado = await api<AgendamentoAgenda>(`${caminho(slug)}/agendamentos`, {
       method: 'POST',
       token: sessao.token,
       body: validacao.data,
@@ -58,5 +61,5 @@ export async function agendarNoSalao(
     };
   }
   revalidatePath('/meus-agendamentos');
-  return { ok: true, dados: undefined };
+  return { ok: true, dados: { sinal: criado.sinal ?? null } };
 }

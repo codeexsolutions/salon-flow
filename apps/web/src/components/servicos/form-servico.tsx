@@ -118,6 +118,21 @@ export function FormServico({
         </span>
       </label>
 
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="exigeSinal"
+          defaultChecked={servico?.exigeSinal ?? false}
+          className="mt-0.5"
+        />
+        <span>
+          Pedir sinal por Pix ao agendar pelo app
+          <span className="block text-xs text-suave">
+            Vale quando o sinal está ligado em Configurações › Sinal, para os serviços escolhidos.
+          </span>
+        </span>
+      </label>
+
       <MensagemForm sucesso={estado.sucesso} mensagem={estado.mensagem} />
 
       <button type="submit" disabled={enviando} className={`${classeBotaoPrimario} self-start`}>

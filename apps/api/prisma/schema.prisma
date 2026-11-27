@@ -108,10 +108,15 @@ model Salao {
   contratoParcerias    ContratoParceria[]
   anotacoesCliente     AnotacaoCliente[]
   configMensagens      ConfigMensagens?
+  configSinal          ConfigSinal?
   avaliacoes           Avaliacao[]
   programaFidelidade   ProgramaFidelidade?
   premiosFidelidade    PremioFidelidade[]
   movimentosPontos     MovimentoPontos[]
+  pacotes              Pacote[]
+  pacoteItens          PacoteItem[]
+  pacotesClientes      PacoteCliente[]
+  pacoteClienteItens   PacoteClienteItem[]
 
   @@index([cidade, uf])
   @@map("saloes")
@@ -237,17 +242,21 @@ model Servico {
   duracaoMin     Int      @map("duracao_min") @db.SmallInt
   /// Se o cliente pode agendar sozinho pelo app (false = só pela recepção).
   visivelOnline  Boolean  @default(true) @map("visivel_online")
+  /// Pede sinal ao agendar pelo app (vale quando o salão cobra sinal em serviços escolhidos).
+  exigeSinal     Boolean  @default(false) @map("exige_sinal")
   ativo          Boolean  @default(true)
   criadoEm       DateTime @default(now()) @map("criado_em")
   atualizadoEm   DateTime @updatedAt @map("atualizado_em")
 
-  salao            Salao                 @relation(fields: [salaoId], references: [id], onDelete: Cascade)
-  profissionais    ServicoProfissional[]
-  agendamentos     Agendamento[]
-  regrasComissao   RegraComissao[]
-  comandaItens     ComandaItem[]
-  fichaTecnica     FichaTecnicaItem[]
-  anotacoesCliente AnotacaoCliente[]
+  salao              Salao                 @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+  profissionais      ServicoProfissional[]
+  agendamentos       Agendamento[]
+  regrasComissao     RegraComissao[]
+  comandaItens       ComandaItem[]
+  fichaTecnica       FichaTecnicaItem[]
+  anotacoesCliente   AnotacaoCliente[]
+  pacoteItens        PacoteItem[]
+  pacoteClienteItens PacoteClienteItem[]
 
   @@unique([salaoId, nome])
   @@index([salaoId, ativo])
@@ -299,6 +308,8 @@ model Cliente {
   nascimento         DateTime? @db.Date
   /// Lembretes, pedido de feedback e avisos. O salão desliga por cliente (padrão: ligado).
   recebeNotificacoes Boolean   @default(true) @map("recebe_notificacoes")
+  /// Cliente de confiança: não paga sinal ao agendar pelo app.
+  dispensaSinal      Boolean   @default(false) @map("dispensa_sinal")
   criadoEm           DateTime  @default(now()) @map("criado_em")
   atualizadoEm       DateTime  @updatedAt @map("atualizado_em")
 
@@ -309,6 +320,7 @@ model Cliente {
   anotacoes    AnotacaoCliente[]
   pontos       MovimentoPontos[]
   avaliacoes   Avaliacao[]
+  pacotes      PacoteCliente[]
 
   @@unique([salaoId, usuarioId])
   @@index([salaoId, nome])
@@ -318,22 +330,28 @@ model Cliente {
 /// Um serviço, com um profissional, num horário. Preço e duração são gravados
 /// no momento do agendamento (mudanças futuras no serviço não afetam este).
 model Agendamento {
-  id                String            @id @default(uuid()) @db.Uuid
-  salaoId           String            @map("salao_id") @db.Uuid
-  clienteId         String            @map("cliente_id") @db.Uuid
-  profissionalId    String            @map("profissional_id") @db.Uuid
-  servicoId         String            @map("servico_id") @db.Uuid
-  inicio            DateTime          @db.Timestamptz
-  fim               DateTime          @db.Timestamptz
-  precoCentavos     Int               @map("preco_centavos")
-  status            StatusAgendamento @default(AGENDADO)
-  origem            OrigemAgendamento @default(SALAO)
-  observacoes       String?
-  criadoPorId       String?           @map("criado_por_id") @db.Uuid
+  id                   String            @id @default(uuid()) @db.Uuid
+  salaoId              String            @map("salao_id") @db.Uuid
+  clienteId            String            @map("cliente_id") @db.Uuid
+  profissionalId       String            @map("profissional_id") @db.Uuid
+  servicoId            String            @map("servico_id") @db.Uuid
+  inicio               DateTime          @db.Timestamptz
+  fim                  DateTime          @db.Timestamptz
+  precoCentavos        Int               @map("preco_centavos")
+  status               StatusAgendamento @default(AGENDADO)
+  origem               OrigemAgendamento @default(SALAO)
+  observacoes          String?
+  criadoPorId          String?           @map("criado_por_id") @db.Uuid
   /// Push de lembrete já enviado (ou dispensado).
-  lembreteEnviadoEm DateTime?         @map("lembrete_enviado_em")
-  criadoEm          DateTime          @default(now()) @map("criado_em")
-  atualizadoEm      DateTime          @updatedAt @map("atualizado_em")
+  lembreteEnviadoEm    DateTime?         @map("lembrete_enviado_em")
+  /// Sinal por Pix (null = sem sinal). PENDENTE ocupa o horário até sinalExpiraEm.
+  sinalCentavos        Int?              @map("sinal_centavos")
+  sinalStatus          StatusSinal?      @map("sinal_status")
+  sinalExpiraEm        DateTime?         @map("sinal_expira_em")
+  sinalPagoEm          DateTime?         @map("sinal_pago_em")
+  sinalConfirmadoPorId String?           @map("sinal_confirmado_por_id") @db.Uuid
+  criadoEm             DateTime          @default(now()) @map("criado_em")
+  atualizadoEm         DateTime          @updatedAt @map("atualizado_em")
 
   salao        Salao        @relation(fields: [salaoId], references: [id], onDelete: Cascade)
   cliente      Cliente      @relation(fields: [clienteId], references: [id], onDelete: NoAction)
@@ -344,7 +362,130 @@ model Agendamento {
   @@index([salaoId, inicio])
   @@index([profissionalId, inicio])
   @@index([clienteId, inicio])
+  @@index([sinalStatus, sinalExpiraEm])
   @@map("agendamentos")
+}
+
+enum StatusSinal {
+  PENDENTE
+  PAGO
+  A_DEVOLVER
+  DEVOLVIDO
+  RETIDO
+}
+
+enum SinalServicos {
+  TODOS
+  ESCOLHIDOS
+}
+
+enum SinalClientes {
+  TODOS
+  QUEM_FALTOU
+}
+
+enum SinalTipoValor {
+  FIXO
+  PERCENTUAL
+}
+
+/// Sinal por Pix ao agendar pelo app. Sem registro = desligado.
+model ConfigSinal {
+  salaoId          String         @id @map("salao_id") @db.Uuid
+  ativo            Boolean        @default(false)
+  servicos         SinalServicos  @default(ESCOLHIDOS)
+  clientes         SinalClientes  @default(TODOS)
+  faltasParaExigir Int            @default(1) @map("faltas_para_exigir") @db.SmallInt
+  tipoValor        SinalTipoValor @default(PERCENTUAL) @map("tipo_valor")
+  valorCentavos    Int            @default(3000) @map("valor_centavos")
+  percentualBps    Int            @default(3000) @map("percentual_bps")
+  prazoMinutos     Int            @default(30) @map("prazo_minutos") @db.SmallInt
+  chavePix         String         @default("") @map("chave_pix")
+  nomeRecebedor    String         @default("") @map("nome_recebedor")
+  cidadeRecebedor  String         @default("") @map("cidade_recebedor")
+  atualizadoEm     DateTime       @updatedAt @map("atualizado_em")
+
+  salao Salao @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+
+  @@map("config_sinal")
+}
+
+/// Pacote de serviços pré-pago (ex.: "4 escovas por R$ 160"), com validade.
+model Pacote {
+  id            String   @id @default(uuid()) @db.Uuid
+  salaoId       String   @map("salao_id") @db.Uuid
+  nome          String
+  descricao     String?
+  precoCentavos Int      @map("preco_centavos")
+  validadeDias  Int      @map("validade_dias") @db.SmallInt
+  ativo         Boolean  @default(true)
+  criadoEm      DateTime @default(now()) @map("criado_em")
+  atualizadoEm  DateTime @updatedAt @map("atualizado_em")
+
+  salao        Salao           @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+  itens        PacoteItem[]
+  vendas       PacoteCliente[]
+  comandaItens ComandaItem[]
+
+  @@unique([salaoId, nome])
+  @@index([salaoId, ativo])
+  @@map("pacotes")
+}
+
+/// Serviço incluído no pacote e quantas sessões.
+model PacoteItem {
+  pacoteId   String @map("pacote_id") @db.Uuid
+  servicoId  String @map("servico_id") @db.Uuid
+  salaoId    String @map("salao_id") @db.Uuid
+  quantidade Int    @db.SmallInt
+
+  pacote  Pacote  @relation(fields: [pacoteId], references: [id], onDelete: Cascade)
+  servico Servico @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  salao   Salao   @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+
+  @@id([pacoteId, servicoId])
+  @@map("pacotes_itens")
+}
+
+/// Pacote comprado por um cliente (criado ao fechar a comanda da venda). Nome,
+/// preço e sessões são gravados na compra: mudar o pacote depois não afeta este.
+model PacoteCliente {
+  id            String   @id @default(uuid()) @db.Uuid
+  salaoId       String   @map("salao_id") @db.Uuid
+  clienteId     String   @map("cliente_id") @db.Uuid
+  pacoteId      String   @map("pacote_id") @db.Uuid
+  /// Item da comanda em que foi vendido.
+  comandaItemId String   @unique @map("comanda_item_id") @db.Uuid
+  nome          String
+  precoCentavos Int      @map("preco_centavos")
+  compradoEm    DateTime @map("comprado_em")
+  validoAte     DateTime @map("valido_ate")
+
+  salao       Salao               @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+  cliente     Cliente             @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  pacote      Pacote              @relation(fields: [pacoteId], references: [id], onDelete: NoAction)
+  comandaItem ComandaItem         @relation("VendaPacote", fields: [comandaItemId], references: [id], onDelete: Cascade)
+  itens       PacoteClienteItem[]
+  usos        ComandaItem[]       @relation("UsoPacote")
+
+  @@index([salaoId, clienteId])
+  @@map("pacotes_clientes")
+}
+
+/// Sessões compradas de cada serviço e o valor de cada sessão (base da comissão no uso).
+model PacoteClienteItem {
+  pacoteClienteId     String @map("pacote_cliente_id") @db.Uuid
+  servicoId           String @map("servico_id") @db.Uuid
+  salaoId             String @map("salao_id") @db.Uuid
+  quantidade          Int    @db.SmallInt
+  valorSessaoCentavos Int    @map("valor_sessao_centavos")
+
+  pacoteCliente PacoteCliente @relation(fields: [pacoteClienteId], references: [id], onDelete: Cascade)
+  servico       Servico       @relation(fields: [servicoId], references: [id], onDelete: NoAction)
+  salao         Salao         @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+
+  @@id([pacoteClienteId, servicoId])
+  @@map("pacotes_clientes_itens")
 }
 
 enum FormaPagamento {
@@ -451,17 +592,27 @@ model ComandaItem {
   custoProdutosCentavos   Int?            @map("custo_produtos_centavos")
   /// Repasse (pagamento ao profissional) em que este item foi incluído.
   repasseId               String?         @map("repasse_id") @db.Uuid
+  /// Venda de pacote: qual pacote foi vendido.
+  pacoteId                String?         @map("pacote_id") @db.Uuid
+  /// Sessão de pacote usada neste serviço (o cliente não paga de novo).
+  pacoteClienteId         String?         @map("pacote_cliente_id") @db.Uuid
+  /// Valor da sessão do pacote: base da comissão do item usado no pacote.
+  valorPacoteCentavos     Int?            @map("valor_pacote_centavos")
 
-  comanda      Comanda            @relation(fields: [comandaId], references: [id], onDelete: Cascade)
-  salao        Salao              @relation(fields: [salaoId], references: [id], onDelete: Cascade)
-  servico      Servico?           @relation(fields: [servicoId], references: [id], onDelete: NoAction)
-  produto      Produto?           @relation(fields: [produtoId], references: [id], onDelete: NoAction)
-  movimentos   MovimentoEstoque[]
-  profissional Profissional?      @relation(fields: [profissionalId], references: [id], onDelete: NoAction)
-  agendamento  Agendamento?       @relation(fields: [agendamentoId], references: [id], onDelete: SetNull)
-  repasse      Repasse?           @relation(fields: [repasseId], references: [id], onDelete: SetNull)
+  comanda       Comanda            @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  salao         Salao              @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+  servico       Servico?           @relation(fields: [servicoId], references: [id], onDelete: NoAction)
+  produto       Produto?           @relation(fields: [produtoId], references: [id], onDelete: NoAction)
+  movimentos    MovimentoEstoque[]
+  profissional  Profissional?      @relation(fields: [profissionalId], references: [id], onDelete: NoAction)
+  agendamento   Agendamento?       @relation(fields: [agendamentoId], references: [id], onDelete: SetNull)
+  repasse       Repasse?           @relation(fields: [repasseId], references: [id], onDelete: SetNull)
+  pacote        Pacote?            @relation(fields: [pacoteId], references: [id], onDelete: NoAction)
+  pacoteUsado   PacoteCliente?     @relation("UsoPacote", fields: [pacoteClienteId], references: [id], onDelete: NoAction)
+  pacoteVendido PacoteCliente?     @relation("VendaPacote")
 
   @@index([comandaId])
+  @@index([pacoteClienteId])
   @@index([salaoId, profissionalId])
   @@index([repasseId])
   @@map("comanda_itens")
@@ -513,6 +664,8 @@ model Maquininha {
 enum TipoItemComanda {
   SERVICO
   PRODUTO
+  /// Venda de pacote de serviços (pré-pago).
+  PACOTE
 }
 
 /// Unidade em que o estoque e o consumo são medidos.

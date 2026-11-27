@@ -13,6 +13,8 @@ import {
   type ComandaDetalhe,
   type FormaPagamento,
   type ItemComanda,
+  type PacoteDoCliente,
+  type PacoteDto,
   type MaquininhaDto,
   type ProfissionalResumo,
   type ProdutoResumo,
@@ -24,6 +26,7 @@ import {
   cancelarComanda,
   fecharComanda,
   removerItem,
+  usarPacoteNoItem,
   salvarComanda,
 } from '@/app/admin/(painel)/comandas/actions';
 import type { Resultado } from '@/lib/api/resultado';
@@ -37,6 +40,8 @@ interface LinhaPagamento {
   /** Cartão: maquininha (a taxa vem da tabela dela) e parcelas no crédito. */
   maquininhaId: string;
   parcelas: number;
+  /** Linha do sinal já pago por Pix no agendamento. */
+  sinal?: boolean;
 }
 
 const ehCartao = (forma: FormaPagamento) => forma === 'DEBITO' || forma === 'CREDITO';
@@ -48,6 +53,8 @@ export function EditorComanda({
   profissionais,
   produtos,
   maquininhas = [],
+  pacotes = [],
+  pacotesCliente = [],
   cabecalho,
 }: {
   comanda: ComandaDetalhe;
@@ -57,6 +64,10 @@ export function EditorComanda({
   produtos: ProdutoResumo[];
   /** Maquininhas ativas (taxa do cartão por parcelas). */
   maquininhas?: MaquininhaDto[];
+  /** Pacotes à venda. */
+  pacotes?: PacoteDto[];
+  /** Pacotes que o cliente da comanda já comprou (com saldo). */
+  pacotesCliente?: PacoteDoCliente[];
   /** Conteúdo extra no topo (ex.: data do atendimento, só para o dono). */
   cabecalho?: React.ReactNode;
 }) {
@@ -69,6 +80,15 @@ export function EditorComanda({
   const [novoValor, setNovoValor] = useState('');
   const [novoProduto, setNovoProduto] = useState('');
   const [quantidadeProduto, setQuantidadeProduto] = useState('1');
+  const [novoPacote, setNovoPacote] = useState('');
+
+  /** Pacote do cliente com sessão livre deste serviço (o primeiro a vencer). */
+  const pacoteComSaldo = (servicoId: string | null) =>
+    pacotesCliente
+      .filter((p) => !p.vencido)
+      .sort((a, b) => a.validoAte.localeCompare(b.validoAte))
+      .map((p) => ({ p, item: p.itens.find((i) => i.servicoId === servicoId) }))
+      .find(({ item }) => item && item.restantes > 0);
   const [desconto, setDesconto] = useState(centavosParaTexto(comanda.descontoCentavos));
   const novaLinha = (forma: FormaPagamento, valorCentavos: number): LinhaPagamento => ({
     forma,
@@ -76,9 +96,16 @@ export function EditorComanda({
     maquininhaId: maquininhas[0]?.id ?? '',
     parcelas: 1,
   });
-  const [pagamentos, setPagamentos] = useState<LinhaPagamento[]>(() => [
-    novaLinha('PIX', comanda.totalCentavos),
-  ]);
+  // Sinal já pago por Pix no agendamento: entra como primeira linha, fixa.
+  const sinal = Math.min(comanda.sinalPagoCentavos ?? 0, comanda.totalCentavos);
+  const [pagamentos, setPagamentos] = useState<LinhaPagamento[]>(() =>
+    sinal > 0 && sinal < comanda.totalCentavos
+      ? [
+          { ...novaLinha('PIX', sinal), sinal: true },
+          novaLinha('PIX', comanda.totalCentavos - sinal),
+        ]
+      : [{ ...novaLinha('PIX', comanda.totalCentavos), sinal: sinal > 0 }],
+  );
   const alterarLinha = (i: number, mudanca: Partial<LinhaPagamento>) =>
     setPagamentos((l) => l.map((x, j) => (j === i ? { ...x, ...mudanca } : x)));
 
@@ -89,6 +116,12 @@ export function EditorComanda({
     setTotalAnterior(total);
     if (pagamentos.length === 1) {
       setPagamentos([{ ...pagamentos[0], valor: centavosParaTexto(total) }]);
+    } else if (pagamentos.length === 2 && pagamentos[0].sinal) {
+      const fixo = Math.min(sinal, total);
+      setPagamentos([
+        { ...pagamentos[0], valor: centavosParaTexto(fixo) },
+        { ...pagamentos[1], valor: centavosParaTexto(Math.max(0, total - fixo)) },
+      ]);
     }
   }
   const pagos = pagamentos.map((p) => textoParaCentavos(p.valor));
@@ -137,6 +170,13 @@ export function EditorComanda({
         setNovoProduto('');
         setQuantidadeProduto('1');
       },
+    );
+  }
+
+  function venderPacote() {
+    executar(
+      () => adicionarItem(comanda.id, { tipo: 'PACOTE', pacoteId: novoPacote }),
+      () => setNovoPacote(''),
     );
   }
 
@@ -229,6 +269,26 @@ export function EditorComanda({
                 aoSalvar={(dados) => executar(() => atualizarItem(comanda.id, item.id, dados))}
                 aoRemover={() => executar(() => removerItem(comanda.id, item.id))}
                 aoErro={setErro}
+                pacote={(() => {
+                  if (item.tipo !== 'SERVICO') return null;
+                  if (item.pacoteClienteId) {
+                    const usado = pacotesCliente.find((p) => p.id === item.pacoteClienteId);
+                    return { usando: true, nome: usado?.nome ?? 'pacote', restantes: null };
+                  }
+                  const livre = pacoteComSaldo(item.servicoId);
+                  return livre
+                    ? { usando: false, nome: livre.p.nome, restantes: livre.item!.restantes }
+                    : null;
+                })()}
+                aoUsarPacote={(usar) =>
+                  executar(() =>
+                    usarPacoteNoItem(
+                      comanda.id,
+                      item.id,
+                      usar ? (pacoteComSaldo(item.servicoId)?.p.id ?? null) : null,
+                    ),
+                  )
+                }
               />
             ))}
           </ul>
@@ -314,6 +374,37 @@ export function EditorComanda({
             </button>
           </div>
         )}
+
+        {pacotes.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+              <select
+                value={novoPacote}
+                onChange={(e) => setNovoPacote(e.target.value)}
+                aria-label="Pacote à venda"
+                className={classeInput}
+              >
+                <option value="">Vender pacote…</option>
+                {pacotes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome} · {formatarPreco(p.precoCentavos)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={pendente || !novoPacote || !comanda.cliente}
+                onClick={venderPacote}
+                className={classeBotaoSecundario}
+              >
+                Adicionar
+              </button>
+            </div>
+            {!comanda.cliente && (
+              <p className="text-xs text-suave">Escolha o cliente para vender um pacote.</p>
+            )}
+          </div>
+        )}
       </Secao>
 
       <Secao titulo="Pagamento">
@@ -346,6 +437,11 @@ export function EditorComanda({
         <div className="flex flex-col gap-2">
           {pagamentos.map((p, i) => (
             <div key={i} className="flex flex-col gap-1.5">
+              {p.sinal && (
+                <span className="text-xs text-suave">
+                  Inclui o sinal de {formatarPreco(sinal)} já recebido por Pix no agendamento.
+                </span>
+              )}
               <div className="flex gap-2">
                 <select
                   value={p.forma}
@@ -452,8 +548,13 @@ function LinhaItem({
   aoSalvar,
   aoRemover,
   aoErro,
+  pacote,
+  aoUsarPacote,
 }: {
   item: ItemComanda;
+  /** Pacote do cliente para este serviço: em uso, ou disponível com saldo. */
+  pacote: { usando: boolean; nome: string; restantes: number | null } | null;
+  aoUsarPacote: (usar: boolean) => void;
   profissionais: ProfissionalResumo[];
   pendente: boolean;
   aoSalvar: (dados: { valorCentavos?: number; profissionalId?: string }) => void;
@@ -547,7 +648,11 @@ function LinhaItem({
       <span className="flex min-w-0 flex-1 flex-col">
         {descricao}
         <span className="text-xs text-suave">
-          {item.tipo === 'PRODUTO' ? 'Venda de produto' : item.profissional?.nome}
+          {item.tipo === 'PRODUTO'
+            ? 'Venda de produto'
+            : item.tipo === 'PACOTE'
+              ? 'Venda de pacote: fica na ficha do cliente ao fechar'
+              : item.profissional?.nome}
           {item.agendamentoId && ' · do agendamento'}
           {item.precoAPartirDe && (
             <span className="text-alerta"> · preço &ldquo;a partir de&rdquo;: confira o valor</span>
@@ -556,6 +661,29 @@ function LinhaItem({
             <span className="block text-perigo">
               Serviço fora do contrato de parceria deste profissional
             </span>
+          )}
+          {pacote?.usando && (
+            <span className="block text-sucesso">
+              Pago com o pacote &ldquo;{pacote.nome}&rdquo;{' '}
+              <button
+                type="button"
+                disabled={pendente}
+                onClick={() => aoUsarPacote(false)}
+                className="text-primaria underline"
+              >
+                desfazer
+              </button>
+            </span>
+          )}
+          {pacote && !pacote.usando && (
+            <button
+              type="button"
+              disabled={pendente}
+              onClick={() => aoUsarPacote(true)}
+              className="mt-0.5 block text-left font-medium text-primaria underline"
+            >
+              Usar pacote &ldquo;{pacote.nome}&rdquo; (restam {pacote.restantes})
+            </button>
           )}
         </span>
       </span>

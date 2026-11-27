@@ -29,6 +29,7 @@ function lerServico(formData: FormData) {
     duracaoMin: duracao === '' ? undefined : Number(duracao),
     visivelOnline: formData.get('visivelOnline') === 'on',
     precoAPartirDe: formData.get('precoAPartirDe') === 'on',
+    exigeSinal: formData.get('exigeSinal') === 'on',
   };
 }
 

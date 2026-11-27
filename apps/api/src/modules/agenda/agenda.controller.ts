@@ -31,6 +31,7 @@ import { SalaoPublicoGuard } from '../../shared/tenant/salao-publico.guard.js';
 import { ServicosService } from '../servicos/servicos.service.js';
 import { paraAgendamentoAgenda } from './agenda.mapper.js';
 import { AgendaService } from './agenda.service.js';
+import { SinalService } from './sinal.service.js';
 
 /** Visão da agenda e horários livres (painel do salão). */
 @RotaDoSalao()
@@ -97,12 +98,13 @@ export class AgendaPublicaController {
   constructor(
     private readonly service: AgendaService,
     private readonly servicos: ServicosService,
+    private readonly sinal: SinalService,
   ) {}
 
   @Publica()
   @Get('servicos')
-  catalogo() {
-    return this.servicos.catalogoOnline();
+  async catalogo() {
+    return this.servicos.catalogoOnline(await this.sinal.sinalDoCatalogo());
   }
 
   @Publica()

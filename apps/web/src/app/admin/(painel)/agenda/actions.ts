@@ -95,6 +95,18 @@ export async function alterarStatusAgendamento(
   return { ok: true, dados: undefined };
 }
 
+/** Sinal por Pix: confirma o pagamento visto no banco ou registra a devolução. */
+export async function acaoSinal(id: string, acao: 'confirmar' | 'devolvido'): Promise<Resultado> {
+  try {
+    await apiSalao(`/agendamentos/${id}/sinal/${acao}`, { method: 'POST' });
+  } catch (erro) {
+    return falha(erro);
+  }
+  revalidatePath('/admin/agenda');
+  revalidatePath('/admin');
+  return { ok: true, dados: undefined };
+}
+
 export async function remarcarAgendamento(id: string, entrada: unknown): Promise<Resultado> {
   const validacao = remarcarAgendamentoSchema.safeParse(entrada);
   if (!validacao.success) return primeiroErro(validacao.error);

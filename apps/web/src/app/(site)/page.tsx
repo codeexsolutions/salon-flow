@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BellRing,
+  BriefcaseBusiness,
   CalendarDays,
   ChartColumn,
   Check,
@@ -10,8 +11,10 @@ import {
   HandCoins,
   Headset,
   Package,
+  QrCode,
   ShieldCheck,
   Smartphone,
+  Ticket,
   UsersRound,
   Wallet,
   X,
@@ -26,7 +29,7 @@ import {
 export const metadata: Metadata = {
   title: { absolute: 'SalonFlow · gestão para salões, barbearias e estética' },
   description:
-    'Agenda online, comandas, comissões, estoque e caixa do seu salão em um só lugar. Grátis na fase de testes.',
+    'Agenda online, comandas, comissões, estoque e caixa do seu salão em um só lugar, com app para a equipe e para os clientes. Grátis na fase de testes.',
 };
 
 const DORES = [
@@ -41,6 +44,15 @@ const DORES = [
   {
     antes: 'Produto acaba no meio do atendimento sem ninguém perceber.',
     depois: 'A ficha técnica dá baixa no estoque a cada serviço feito.',
+  },
+  {
+    antes: 'Cliente marca, esquece e a cadeira fica vazia.',
+    depois:
+      'Lembrete no celular do cliente e, se você quiser, sinal por Pix para garantir o horário.',
+  },
+  {
+    antes: 'Cliente que vem toda semana paga cada visita e some quando acha mais barato.',
+    depois: 'Pacotes pré-pagos com preço especial: o cliente paga antes e volta mais vezes.',
   },
   {
     antes: 'No fim do mês, você não sabe ao certo quanto o salão faturou.',
@@ -94,7 +106,44 @@ const RECURSOS = [
     icone: BellRing,
     titulo: 'Lembretes e avaliações',
     texto:
-      'Notificações no celular do cliente e mensagens prontas para enviar pelo WhatsApp com um toque.',
+      'Lembrete automático no celular do cliente, pedido de avaliação e mensagens prontas para o WhatsApp.',
+  },
+  {
+    icone: QrCode,
+    titulo: 'Sinal por Pix',
+    texto:
+      'Opcional: peça um sinal para garantir o horário, em todos os serviços ou só nos que você escolher.',
+  },
+  {
+    icone: Ticket,
+    titulo: 'Pacotes de serviços',
+    texto:
+      'Venda pacotes pré-pagos ("4 escovas", "mãos e pés do mês") e acompanhe o saldo de cada cliente.',
+  },
+];
+
+const APPS = [
+  {
+    icone: BriefcaseBusiness,
+    titulo: 'App da sua equipe',
+    texto: 'Cada profissional vê no próprio celular:',
+    itens: [
+      'a agenda do dia, com os horários marcados',
+      'a ficha técnica de cada cliente',
+      'quanto já ganhou de comissão no período',
+      'o contrato de parceria',
+    ],
+  },
+  {
+    icone: Smartphone,
+    titulo: 'App dos seus clientes',
+    texto: 'Seu cliente, sem precisar ligar:',
+    itens: [
+      'agenda sozinho, 24 horas, com o profissional que quiser',
+      'recebe lembrete do horário no celular',
+      'acompanha pontos de fidelidade e pacotes',
+      'paga o sinal por Pix, quando o salão pede',
+    ],
   },
 ];
 
@@ -129,6 +178,14 @@ const DUVIDAS = [
     r: 'Não. Eles agendam pelo link do seu salão, direto no navegador. Se quiserem, podem instalar o app para acompanhar horários e pontos.',
   },
   {
+    p: 'Posso cobrar sinal para evitar faltas?',
+    r: 'Pode, se quiser. Vem desligado. Você escolhe em quais serviços cobrar, se de todos os clientes ou só de quem já faltou, e o valor. O cliente paga por Pix direto na sua chave, sem taxa do SalonFlow, e você confirma no painel.',
+  },
+  {
+    p: 'Dá para vender pacotes de serviços?',
+    r: 'Dá. Você monta o pacote (por exemplo, 4 escovas com preço especial), vende na comanda e o saldo fica na ficha do cliente. A comissão do profissional sai em cada sessão usada.',
+  },
+  {
     p: 'A recepção vai ver quanto cada profissional ganha?',
     r: 'Só se você permitir. Você define o que cada pessoa da equipe pode ver e fazer. A recepção pode, por exemplo, cadastrar clientes e agendar sem acesso às comissões.',
   },
@@ -150,7 +207,7 @@ export default function InicioPage() {
       <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-12 pb-16 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
         <div className="flex flex-col gap-6">
           <p className="text-xs font-medium tracking-[0.2em] text-dourado uppercase">
-            Para salões, barbearias e estética
+            Salões, barbearias, unhas, sobrancelhas e estética
           </p>
           <h1 className="text-4xl leading-[1.08] text-balance sm:text-5xl">
             Chega de controlar seu salão em{' '}
@@ -228,7 +285,7 @@ export default function InicioPage() {
             Todos os recursos estão incluídos. Nada de módulo extra para liberar depois.
           </p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {RECURSOS.map(({ icone: Icone, titulo, texto }) => (
             <li
               key={titulo}
@@ -244,8 +301,47 @@ export default function InicioPage() {
         </ul>
       </section>
 
+      {/* Diferencial: os dois apps */}
+      <section className="border-y border-borda bg-superficie">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-16">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium tracking-[0.2em] text-dourado uppercase">
+              O diferencial
+            </p>
+            <h2 className="mt-2 font-display text-3xl text-balance">
+              Além do painel, um app para sua equipe e um para seus clientes
+            </h2>
+            <p className="mt-2 text-suave">
+              Incluídos, sem custo a mais. Funcionam no celular, sem baixar nada da loja.
+            </p>
+          </div>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {APPS.map(({ icone: Icone, titulo, texto, itens }) => (
+              <li
+                key={titulo}
+                className="flex flex-col gap-3 rounded-2xl border border-borda bg-background p-6"
+              >
+                <span className="flex size-11 items-center justify-center rounded-xl bg-nude text-primaria">
+                  <Icone className="size-5" aria-hidden />
+                </span>
+                <h3 className="font-display text-xl">{titulo}</h3>
+                <p className="text-sm text-suave">{texto}</p>
+                <ul className="flex flex-col gap-2 text-sm">
+                  {itens.map((item) => (
+                    <li key={item} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-sucesso" aria-hidden />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* Telas */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-16 lg:grid-cols-2">
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2">
         <div className="flex flex-col gap-4 lg:order-2">
           <h2 className="font-display text-3xl text-balance">Comissão certa, sem planilha</h2>
           <p className="text-suave">

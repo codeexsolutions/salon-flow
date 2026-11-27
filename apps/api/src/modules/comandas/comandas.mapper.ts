@@ -6,7 +6,7 @@ import type {
   ReaberturaComanda,
 } from '../../generated/prisma/client.js';
 
-type ComandaCompleta = Comanda & {
+export type ComandaCompleta = Comanda & {
   cliente: { id: string; nome: string; telefone?: string | null } | null;
   itens: (ComandaItem & {
     profissional: { id: string; nome: string; contratos?: { servicoIds: string[] }[] } | null;
@@ -35,7 +35,7 @@ export function paraComandaResumo(c: ComandaCompleta): ComandaResumo {
   };
 }
 
-export function paraComandaDetalhe(c: ComandaCompleta): ComandaDetalhe {
+export function paraComandaDetalhe(c: ComandaCompleta, sinalPagoCentavos = 0): ComandaDetalhe {
   return {
     ...paraComandaResumo(c),
     descontoCentavos: c.descontoCentavos,
@@ -51,6 +51,8 @@ export function paraComandaDetalhe(c: ComandaCompleta): ComandaDetalhe {
       profissional: i.profissional && { id: i.profissional.id, nome: i.profissional.nome },
       agendamentoId: i.agendamentoId,
       valorCentavos: i.valorCentavos,
+      pacoteClienteId: i.pacoteClienteId,
+      valorPacoteCentavos: i.valorPacoteCentavos,
       precoAPartirDe: i.servico?.precoAPartirDe ?? false,
       foraDoContrato: foraDoContrato(i),
       descontoRateadoCentavos: i.descontoRateadoCentavos,
@@ -60,6 +62,7 @@ export function paraComandaDetalhe(c: ComandaCompleta): ComandaDetalhe {
       comissaoCentavos: i.comissaoCentavos,
       custoProdutosCentavos: i.custoProdutosCentavos,
     })),
+    sinalPagoCentavos,
     pagamentos: c.pagamentos.map((p) => ({
       id: p.id,
       forma: p.forma,

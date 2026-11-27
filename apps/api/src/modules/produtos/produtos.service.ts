@@ -105,7 +105,7 @@ export class ProdutosService {
   async consumoDaComanda(
     itens: {
       id: string;
-      tipo: 'SERVICO' | 'PRODUTO';
+      tipo: 'SERVICO' | 'PRODUTO' | 'PACOTE';
       servicoId: string | null;
       produtoId: string | null;
       quantidade: number;

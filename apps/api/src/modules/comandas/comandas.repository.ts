@@ -37,8 +37,9 @@ export type DestinoCaixa =
 type Tx = Prisma.TransactionClient;
 
 export interface NovoItem {
-  tipo: 'SERVICO' | 'PRODUTO';
+  tipo: 'SERVICO' | 'PRODUTO' | 'PACOTE';
   servicoId?: string;
+  pacoteId?: string;
   profissionalId?: string;
   produtoId?: string;
   agendamentoId?: string;
@@ -95,7 +96,12 @@ export class ComandasRepository {
     salaoId: string,
     comandaId: string,
     itemId: string,
-    dados: { valorCentavos?: number; profissionalId?: string },
+    dados: {
+      valorCentavos?: number;
+      profissionalId?: string;
+      pacoteClienteId?: string | null;
+      valorPacoteCentavos?: number | null;
+    },
   ) {
     const { count } = await this.prisma.comandaItem.updateMany({
       where: { id: itemId, salaoId, comandaId, comanda: { status: 'ABERTA' } },

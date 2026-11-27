@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import type { MeuAgendamento, PerfilCliente } from '@salonflow/shared';
+import type { MeuAgendamento, MeuPacote, PerfilCliente } from '@salonflow/shared';
 import { CartaoAgendamento } from '@/components/cliente/cartao-agendamento';
+import { ListaPacotes } from '@/components/pacotes/lista-pacotes';
 import { AtivarNotificacoes } from '@/components/pwa/ativar-notificacoes';
 import { ConviteInstalarApp } from '@/components/pwa/convite-instalar-app';
 import { api } from '@/lib/api/client';
@@ -24,6 +25,12 @@ async function carregar() {
   }).catch(() => null);
   const convidarCadastro = !!perfil && (!perfil.telefone || !perfil.nascimento);
 
+  // Pacotes comprados (só os que ainda têm sessão e validade aparecem em destaque).
+  const pacotes = await api<MeuPacote[]>('/me/pacotes', {
+    token: sessao.token,
+    cache: 'no-store',
+  }).catch(() => [] as MeuPacote[]);
+
   const agora = Date.now();
   const proximos = lista.filter(
     (a) => new Date(a.fim).getTime() >= agora && ['AGENDADO', 'CONFIRMADO'].includes(a.status),
@@ -32,11 +39,12 @@ async function carregar() {
     proximos,
     historico: lista.filter((a) => !proximos.includes(a)).reverse(),
     convidarCadastro,
+    pacotes: pacotes.filter((p) => !p.vencido && !p.esgotado),
   };
 }
 
 export default async function MeusAgendamentosPage() {
-  const [{ proximos, historico, convidarCadastro }, chavePush] = await Promise.all([
+  const [{ proximos, historico, convidarCadastro, pacotes }, chavePush] = await Promise.all([
     carregar(),
     chavePublicaPush(),
   ]);
@@ -74,6 +82,13 @@ export default async function MeusAgendamentosPage() {
           </ul>
         )}
       </section>
+
+      {pacotes.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Meus pacotes</h2>
+          <ListaPacotes pacotes={pacotes} salao />
+        </section>
+      )}
 
       {historico.length > 0 && (
         <section className="flex flex-col gap-3">

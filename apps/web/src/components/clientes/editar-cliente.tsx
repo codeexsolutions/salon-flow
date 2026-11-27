@@ -14,6 +14,7 @@ export function EditarCliente({ cliente }: { cliente: ClienteDetalhe }) {
     nascimento: cliente.nascimento ?? '',
     observacoes: cliente.observacoes ?? '',
     recebeNotificacoes: cliente.recebeNotificacoes,
+    dispensaSinal: cliente.dispensaSinal,
   });
   const [retorno, setRetorno] = useState<{ ok: boolean; mensagem: string } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -84,10 +85,24 @@ export function EditarCliente({ cliente }: { cliente: ClienteDetalhe }) {
           onChange={(e) => mudar('recebeNotificacoes', e.target.checked)}
         />
         <span>
-          <span className="font-medium">Pedido de avaliação por push</span>
+          <span className="font-medium">Lembretes e pedido de avaliação por push</span>
           <span className="block text-xs text-suave">
-            Depois do atendimento, o app pede uma nota de 1 a 5. Desmarque se o cliente não quiser
-            receber.
+            O app lembra do horário e, depois do atendimento, pede uma nota de 1 a 5. Desmarque se o
+            cliente não quiser receber.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 rounded-xl border border-borda p-3">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={d.dispensaSinal}
+          onChange={(e) => mudar('dispensaSinal', e.target.checked)}
+        />
+        <span>
+          <span className="font-medium">Dispensar sinal</span>
+          <span className="block text-xs text-suave">
+            Cliente de confiança: agenda pelo app sem pagar sinal, mesmo com o sinal ligado.
           </span>
         </span>
       </label>

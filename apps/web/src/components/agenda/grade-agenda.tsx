@@ -197,6 +197,11 @@ export function GradeAgenda({
                             {horaLocal(a.inicio, agenda.fusoHorario)} {a.cliente.nome}
                           </span>
                           <span className="block truncate text-suave">{a.servico.nome}</span>
+                          {a.sinal?.status === 'PENDENTE' && (
+                            <span className="mt-0.5 inline-block rounded bg-alerta-suave px-1 text-[10px] font-medium text-alerta">
+                              Aguardando sinal
+                            </span>
+                          )}
                         </button>
                       );
                     })}

@@ -22,6 +22,8 @@ export const criarServicoSchema = z.object({
   visivelOnline: z.boolean().default(true),
   /** Preço mínimo: o valor final é definido no atendimento ("a partir de"). */
   precoAPartirDe: z.boolean().default(false),
+  /** Pede sinal ao agendar pelo app (quando o salão cobra sinal só em serviços escolhidos). */
+  exigeSinal: z.boolean().default(false),
 });
 export type CriarServicoInput = z.infer<typeof criarServicoSchema>;
 
@@ -34,6 +36,7 @@ export const atualizarServicoSchema = z.object({
   duracaoMin: duracaoMin.optional(),
   visivelOnline: z.boolean().optional(),
   precoAPartirDe: z.boolean().optional(),
+  exigeSinal: z.boolean().optional(),
   ativo: z.boolean().optional(),
 });
 export type AtualizarServicoInput = z.infer<typeof atualizarServicoSchema>;
@@ -67,6 +70,7 @@ export interface ServicoResumo {
   precoAPartirDe: boolean;
   duracaoMin: number;
   visivelOnline: boolean;
+  exigeSinal: boolean;
   ativo: boolean;
   /** Quantos profissionais ATIVOS fazem o serviço. */
   totalProfissionais: number;

@@ -25,6 +25,7 @@ export function paraClienteNaLista(c: Cliente, indicadores: IndicadoresCliente):
     ...indicadores,
     nascimento: c.nascimento ? dataDoBanco(c.nascimento) : null,
     recebeNotificacoes: c.recebeNotificacoes,
+    dispensaSinal: c.dispensaSinal,
     criadoEm: c.criadoEm.toISOString(),
   };
 }

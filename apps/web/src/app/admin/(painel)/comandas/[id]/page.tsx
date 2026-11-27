@@ -249,6 +249,11 @@ function ComandaEncerrada({
   const fechada = comanda.status === 'FECHADA';
   const totalComissao = comanda.itens.reduce((s, i) => s + (i.comissaoCentavos ?? 0), 0);
   const totalTaxas = comanda.pagamentos.reduce((s, p) => s + p.taxaCentavos, 0);
+  // Sessões de pacote: o dinheiro entrou na venda do pacote; aqui conta o valor da sessão.
+  const sessoesPacote = comanda.itens.reduce(
+    (s, i) => s + (i.pacoteClienteId ? (i.valorPacoteCentavos ?? 0) : 0),
+    0,
+  );
 
   return (
     <>
@@ -262,7 +267,12 @@ function ComandaEncerrada({
                   {i.descricao}
                 </span>
                 <span className="text-xs text-suave">
-                  {i.tipo === 'PRODUTO' ? 'Venda de produto' : i.profissional?.nome}
+                  {i.tipo === 'PRODUTO'
+                    ? 'Venda de produto'
+                    : i.tipo === 'PACOTE'
+                      ? 'Venda de pacote'
+                      : i.profissional?.nome}
+                  {i.pacoteClienteId && ' · pago com pacote'}
                   {fechada && ehDono && !!i.custoProdutosCentavos && (
                     <> · produtos {formatarPreco(i.custoProdutosCentavos)}</>
                   )}
@@ -335,8 +345,14 @@ function ComandaEncerrada({
               Comissões: <strong className="text-foreground">{formatarPreco(totalComissao)}</strong>
               {totalTaxas > 0 && ` · Taxas: ${formatarPreco(totalTaxas)}`} · Fica para o salão:{' '}
               <strong className="text-foreground">
-                {formatarPreco(comanda.totalCentavos - totalComissao - totalTaxas)}
+                {formatarPreco(comanda.totalCentavos + sessoesPacote - totalComissao - totalTaxas)}
               </strong>
+              {sessoesPacote > 0 && (
+                <span className="block text-xs">
+                  Inclui {formatarPreco(sessoesPacote)} de sessões de pacote, recebidos na venda do
+                  pacote.
+                </span>
+              )}
             </p>
           )}
         </Secao>

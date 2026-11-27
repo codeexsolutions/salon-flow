@@ -126,7 +126,10 @@ export function EditorComanda({
   }
   const pagos = pagamentos.map((p) => textoParaCentavos(p.valor));
   const somaPagos = pagos.reduce<number>((s, v) => s + (v ?? 0), 0);
-  const pagamentoValido = pagos.every((v) => v !== null && v > 0) && somaPagos === total;
+  // Tudo pago com pacote: fecha sem pagamento.
+  const semCobranca = total === 0;
+  const pagamentoValido =
+    semCobranca || (pagos.every((v) => v !== null && v > 0) && somaPagos === total);
 
   function executar(acao: () => Promise<Resultado<unknown>>, depois?: () => void) {
     setErro(null);
@@ -193,7 +196,7 @@ export function EditorComanda({
     const enviar = (confirmarCaixaFechado: boolean) =>
       fecharComanda(comanda.id, {
         confirmarCaixaFechado,
-        pagamentos: pagamentos.map((p) => ({
+        pagamentos: (semCobranca ? [] : pagamentos).map((p) => ({
           forma: p.forma,
           valorCentavos: textoParaCentavos(p.valor),
           ...(ehCartao(p.forma) && p.maquininhaId
@@ -435,66 +438,72 @@ export function EditorComanda({
         </dl>
 
         <div className="flex flex-col gap-2">
-          {pagamentos.map((p, i) => (
-            <div key={i} className="flex flex-col gap-1.5">
-              {p.sinal && (
-                <span className="text-xs text-suave">
-                  Inclui o sinal de {formatarPreco(sinal)} já recebido por Pix no agendamento.
-                </span>
-              )}
-              <div className="flex gap-2">
-                <select
-                  value={p.forma}
-                  onChange={(e) => alterarLinha(i, { forma: e.target.value as FormaPagamento })}
-                  aria-label="Forma de pagamento"
-                  className={classeInput}
-                >
-                  {FORMAS_PAGAMENTO.map((f) => (
-                    <option key={f} value={f}>
-                      {ROTULO_FORMA_PAGAMENTO[f]}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  value={p.valor}
-                  onChange={(e) =>
-                    setPagamentos((l) =>
-                      l.map((x, j) => (j === i ? { ...x, valor: e.target.value } : x)),
-                    )
-                  }
-                  inputMode="decimal"
-                  aria-label="Valor pago"
-                  className={`${classeInput} w-32`}
-                />
-                {pagamentos.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setPagamentos((l) => l.filter((_, j) => j !== i))}
-                    aria-label="Remover pagamento"
-                    className="px-1 text-suave"
+          {semCobranca && comanda.itens.length > 0 && (
+            <p className="text-sm text-sucesso">Nada a cobrar: tudo pago com pacote.</p>
+          )}
+          {!semCobranca &&
+            pagamentos.map((p, i) => (
+              <div key={i} className="flex flex-col gap-1.5">
+                {p.sinal && (
+                  <span className="text-xs text-suave">
+                    Inclui o sinal de {formatarPreco(sinal)} já recebido por Pix no agendamento.
+                  </span>
+                )}
+                <div className="flex gap-2">
+                  <select
+                    value={p.forma}
+                    onChange={(e) => alterarLinha(i, { forma: e.target.value as FormaPagamento })}
+                    aria-label="Forma de pagamento"
+                    className={classeInput}
                   >
-                    ✕
-                  </button>
+                    {FORMAS_PAGAMENTO.map((f) => (
+                      <option key={f} value={f}>
+                        {ROTULO_FORMA_PAGAMENTO[f]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    value={p.valor}
+                    onChange={(e) =>
+                      setPagamentos((l) =>
+                        l.map((x, j) => (j === i ? { ...x, valor: e.target.value } : x)),
+                      )
+                    }
+                    inputMode="decimal"
+                    aria-label="Valor pago"
+                    className={`${classeInput} w-32`}
+                  />
+                  {pagamentos.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setPagamentos((l) => l.filter((_, j) => j !== i))}
+                      aria-label="Remover pagamento"
+                      className="px-1 text-suave"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {ehCartao(p.forma) && maquininhas.length > 0 && (
+                  <TaxaDoCartao
+                    linha={p}
+                    maquininhas={maquininhas}
+                    aoMudar={(mudanca) => alterarLinha(i, mudanca)}
+                  />
                 )}
               </div>
-              {ehCartao(p.forma) && maquininhas.length > 0 && (
-                <TaxaDoCartao
-                  linha={p}
-                  maquininhas={maquininhas}
-                  aoMudar={(mudanca) => alterarLinha(i, mudanca)}
-                />
-              )}
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() =>
-              setPagamentos((l) => [...l, novaLinha('DINHEIRO', Math.max(0, total - somaPagos))])
-            }
-            className="self-start text-xs text-primaria"
-          >
-            + dividir em outra forma de pagamento
-          </button>
+            ))}
+          {!semCobranca && (
+            <button
+              type="button"
+              onClick={() =>
+                setPagamentos((l) => [...l, novaLinha('DINHEIRO', Math.max(0, total - somaPagos))])
+              }
+              className="self-start text-xs text-primaria"
+            >
+              + dividir em outra forma de pagamento
+            </button>
+          )}
           {somaPagos !== total && (
             <p className="text-sm text-alerta">
               {somaPagos < total

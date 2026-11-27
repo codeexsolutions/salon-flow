@@ -129,7 +129,17 @@ export class PacotesRepository {
     });
   }
 
+  /**
+   * Apaga pacotes vendidos (comanda da venda reaberta). Só sobram usos em comandas
+   * canceladas, que não contam no saldo: são desligados antes de apagar.
+   */
   excluirVendidos(salaoId: string, ids: string[]) {
-    return this.prisma.pacoteCliente.deleteMany({ where: { salaoId, id: { in: ids } } });
+    return this.prisma.$transaction([
+      this.prisma.comandaItem.updateMany({
+        where: { salaoId, pacoteClienteId: { in: ids }, comanda: { status: 'CANCELADA' } },
+        data: { pacoteClienteId: null, valorPacoteCentavos: null },
+      }),
+      this.prisma.pacoteCliente.deleteMany({ where: { salaoId, id: { in: ids } } }),
+    ]);
   }
 }

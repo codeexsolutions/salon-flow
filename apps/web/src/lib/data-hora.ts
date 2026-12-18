@@ -28,6 +28,12 @@ export function somarDias(data: string, dias: number): string {
   return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
 }
 
+/** "2026-01" - 1 -> "2025-12" */
+export function somarMeses(mes: string, meses: number): string {
+  const [ano, m] = mes.split('-').map(Number);
+  return new Date(Date.UTC(ano, m - 1 + meses, 1)).toISOString().slice(0, 7);
+}
+
 /** Minutos desde 00:00 de `data` até o instante, no fuso do salão (pode passar de 1440). */
 export function minutosNoDia(iso: string, data: string, fuso: string): number {
   const v = partesLocais(new Date(iso), fuso);

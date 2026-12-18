@@ -11,5 +11,6 @@ import { ContratosService } from './contratos.service.js';
   imports: [ProfissionaisModule, ServicosModule, ComissoesModule, FiscalModule],
   controllers: [ContratosController, ProContratoController],
   providers: [ContratosService, ContratosRepository],
+  exports: [ContratosService],
 })
 export class ContratosModule {}

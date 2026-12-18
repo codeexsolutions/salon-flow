@@ -6,5 +6,6 @@ import { FaturamentoService } from './faturamento.service.js';
 @Module({
   controllers: [FaturamentoController],
   providers: [FaturamentoService, FaturamentoRepository],
+  exports: [FaturamentoService],
 })
 export class FaturamentoModule {}

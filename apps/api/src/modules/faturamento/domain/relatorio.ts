@@ -2,6 +2,7 @@ import type {
   FaturamentoDia,
   FaturamentoForma,
   FaturamentoItemRanking,
+  FaturamentoPorTipo,
   FaturamentoProfissional,
   FormaMovimentoCaixa,
   FormaPagamento,
@@ -116,6 +117,17 @@ export function porForma(comandas: ComandaFaturada[]): FaturamentoForma[] {
     }
   }
   return [...formas.values()].sort((a, b) => b.valorCentavos - a.valorCentavos);
+}
+
+/** Quanto veio de serviços, produtos e venda de pacotes (antes do desconto). */
+export function porTipo(comandas: ComandaFaturada[]): FaturamentoPorTipo {
+  const soma = { SERVICO: 0, PRODUTO: 0, PACOTE: 0 };
+  for (const c of comandas) for (const i of c.itens) soma[i.tipo] += i.valorCentavos;
+  return {
+    servicosCentavos: soma.SERVICO,
+    produtosCentavos: soma.PRODUTO,
+    pacotesCentavos: soma.PACOTE,
+  };
 }
 
 export function porProfissional(comandas: ComandaFaturada[]): FaturamentoProfissional[] {

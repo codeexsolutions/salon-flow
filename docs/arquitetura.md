@@ -86,6 +86,7 @@ Toda chamada à API passa por `src/lib/api/client.ts`.
 | comandas (itens, desconto, pagamentos divididos, fechamento) + caixa diário | ✅      |
 | comissoes (regras, taxas, extrato, repasse salão-parceiro)                  | ✅      |
 | fiscal (dados do salão e da equipe, teto do MEI e do nanoempreendedor)      | ✅      |
+| contabilidade (relatório mensal para o contador: PDF e planilha)            | ✅      |
 | estoque (produtos, entradas/ajustes, ficha técnica, venda; fornecedores ⏳) | ✅      |
 | financeiro                                                                  | ⏳      |
 | marketplace (diretório com filtros ✅; favoritos, avaliações ⏳)            | 🟡      |

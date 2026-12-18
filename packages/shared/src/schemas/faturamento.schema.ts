@@ -35,6 +35,13 @@ export interface FaturamentoForma {
   taxasCentavos: number;
 }
 
+/** Bruto por tipo de item (antes do desconto). */
+export interface FaturamentoPorTipo {
+  servicosCentavos: number;
+  produtosCentavos: number;
+  pacotesCentavos: number;
+}
+
 export interface FaturamentoProfissional {
   profissionalId: string;
   nome: string;
@@ -77,6 +84,8 @@ export interface RelatorioFaturamento {
   anterior: { de: string; ate: string; totais: TotaisFaturamento };
   porDia: FaturamentoDia[];
   porForma: FaturamentoForma[];
+  /** API antiga não envia. */
+  porTipo?: FaturamentoPorTipo;
   porProfissional: FaturamentoProfissional[];
   servicos: FaturamentoItemRanking[];
   produtos: FaturamentoItemRanking[];

@@ -23,4 +23,5 @@ export * from './schemas/mensagens.schema.js';
 export * from './schemas/sinal.schema.js';
 export * from './schemas/pacote.schema.js';
 export * from './schemas/fiscal.schema.js';
+export * from './schemas/contabilidade.schema.js';
 export * from './contrato-documento.js';

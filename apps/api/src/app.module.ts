@@ -12,6 +12,7 @@ import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.j
 import { PacotesModule } from './modules/pacotes/pacotes.module.js';
 import { ComandasModule } from './modules/comandas/comandas.module.js';
 import { ComissoesModule } from './modules/comissoes/comissoes.module.js';
+import { ContabilidadeModule } from './modules/contabilidade/contabilidade.module.js';
 import { ContratosModule } from './modules/contratos/contratos.module.js';
 import { EquipeModule } from './modules/equipe/equipe.module.js';
 import { FaturamentoModule } from './modules/faturamento/faturamento.module.js';
@@ -50,6 +51,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module.js';
     FaturamentoModule,
     ContratosModule,
     FiscalModule,
+    ContabilidadeModule,
   ],
 })
 export class AppModule {}

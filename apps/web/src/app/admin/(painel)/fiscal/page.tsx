@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Users } from 'lucide-react';
+import { FileSpreadsheet, Users } from 'lucide-react';
 import { formatarPreco, type PainelFiscal } from '@salonflow/shared';
 import { FormFiscalProfissional } from '@/components/fiscal/form-fiscal-profissional';
 import { FormFiscalSalao } from '@/components/fiscal/form-fiscal-salao';
@@ -39,6 +39,18 @@ export default async function FiscalPage({ searchParams }: PageProps<'/admin/fis
           </Link>
         }
       />
+
+      <Link
+        href="/admin/fiscal/relatorio"
+        className="flex items-center gap-3 rounded-2xl border border-borda bg-superficie px-4 py-3 text-sm hover:border-primaria/40"
+      >
+        <FileSpreadsheet className="size-5 shrink-0 text-primaria" aria-hidden />
+        <span className="flex-1">
+          <strong>Relatório para o contador</strong>
+          <span className="block text-suave">Fechamento do mês em PDF ou planilha.</span>
+        </span>
+        <span className="shrink-0 font-medium text-primaria">Abrir</span>
+      </Link>
 
       <p className="rounded-xl border border-borda bg-nude px-4 py-3 text-sm">
         O cálculo usa só as comandas fechadas no SalonFlow. O que for recebido fora daqui, ou em

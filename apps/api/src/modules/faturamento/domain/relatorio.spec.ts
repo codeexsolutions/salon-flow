@@ -4,6 +4,7 @@ import {
   porDia,
   porForma,
   porProfissional,
+  porTipo,
   ranking,
   resumoMovimentos,
   totaisDe,
@@ -87,6 +88,13 @@ describe('relatório de faturamento', () => {
     const t = totaisDe([]);
     expect(t.ticketMedioCentavos).toBe(0);
     expect(t.resultadoCentavos).toBe(0);
+  });
+
+  it('separa serviços, produtos e pacotes, fechando com o bruto', () => {
+    const t = porTipo(comandas);
+    expect(t.servicosCentavos + t.produtosCentavos + t.pacotesCentavos).toBe(
+      totaisDe(comandas).brutoCentavos,
+    );
   });
 
   it('agrupa por dia local do salão, preenchendo dias vazios', () => {

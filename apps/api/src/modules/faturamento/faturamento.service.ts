@@ -9,6 +9,7 @@ import {
   porDia,
   porForma,
   porProfissional,
+  porTipo,
   ranking,
   resumoMovimentos,
   totaisDe,
@@ -25,7 +26,7 @@ export class FaturamentoService {
   ) {}
 
   /** Faturamento das comandas fechadas entre as datas locais (inclusivas). */
-  async relatorio(de: string, ate: string): Promise<RelatorioFaturamento> {
+  async relatorio(de: string, ate: string): Promise<Required<RelatorioFaturamento>> {
     if (ate < de)
       throw new RegraDeNegocioError('PERIODO_INVALIDO', 'A data final é antes da inicial.');
     if (diasDoPeriodo(de, ate) > MAX_DIAS)
@@ -51,6 +52,7 @@ export class FaturamentoService {
       anterior: { ...anterior, totais: totaisDe(comandasAnteriores) },
       porDia: porDia(comandas, de, ate, this.contexto.fusoHorario),
       porForma: porForma(comandas),
+      porTipo: porTipo(comandas),
       porProfissional: porProfissional(comandas),
       servicos: ranking(comandas, 'SERVICO'),
       produtos: ranking(comandas, 'PRODUTO'),

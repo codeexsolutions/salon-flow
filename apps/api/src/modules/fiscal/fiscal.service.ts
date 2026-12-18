@@ -66,6 +66,19 @@ export class FiscalService {
     await this.repository.salvarProfissional(this.contexto.salaoId, profissionalId, dados);
   }
 
+  /** Cadastro do salão e, por id, dos profissionais. */
+  async cadastro() {
+    const { salaoId } = this.contexto;
+    const [salao, dados] = await Promise.all([
+      this.repository.doSalao(salaoId),
+      this.repository.dosProfissionais(salaoId),
+    ]);
+    return {
+      salao: paraFiscalSalao(salao),
+      profissionais: new Map(dados.map((d) => [d.profissionalId, paraFiscalProfissional(d)])),
+    };
+  }
+
   /** Usado para preencher um contrato novo. */
   async paraContrato(profissionalId: string) {
     const { salaoId } = this.contexto;

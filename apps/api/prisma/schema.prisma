@@ -109,6 +109,8 @@ model Salao {
   anotacoesCliente     AnotacaoCliente[]
   configMensagens      ConfigMensagens?
   configSinal          ConfigSinal?
+  dadosFiscais         DadosFiscaisSalao?
+  fiscaisProfissionais DadosFiscaisProfissional[]
   avaliacoes           Avaliacao[]
   programaFidelidade   ProgramaFidelidade?
   premiosFidelidade    PremioFidelidade[]
@@ -185,6 +187,7 @@ model Profissional {
   repasses       Repasse[]
 
   contratos        ContratoParceria[]
+  dadosFiscais     DadosFiscaisProfissional?
   anotacoesCliente AnotacaoCliente[]
 
   @@unique([salaoId, email])
@@ -1150,4 +1153,54 @@ model Notificacao {
   @@index([usuarioId, criadoEm])
   @@index([criadoEm])
   @@map("notificacoes")
+}
+
+enum RegimeSalao {
+  NANOEMPREENDEDOR
+  MEI
+  SIMPLES_NACIONAL
+  LUCRO_PRESUMIDO
+  LUCRO_REAL
+}
+
+enum RegimeProfissional {
+  NANOEMPREENDEDOR
+  MEI
+  CNPJ_TECNICO
+  EMPRESA
+  EMPREGADO
+}
+
+/// Cadastro fiscal do salão (só o dono vê). Fora de Salao para não ir junto em rotas públicas.
+model DadosFiscaisSalao {
+  salaoId            String       @id @map("salao_id") @db.Uuid
+  razaoSocial        String?      @map("razao_social")
+  /// CPF ou CNPJ sem pontuação (o CNPJ pode ter letras).
+  documento          String?
+  inscricaoMunicipal String?      @map("inscricao_municipal")
+  regime             RegimeSalao?
+  /// Abertura do CNPJ (teto proporcional no primeiro ano do MEI).
+  inicioAtividadeEm  DateTime?    @map("inicio_atividade_em") @db.Date
+  atualizadoEm       DateTime     @updatedAt @map("atualizado_em")
+
+  salao Salao @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+
+  @@map("dados_fiscais_saloes")
+}
+
+/// Situação fiscal do profissional neste salão (só o dono vê).
+model DadosFiscaisProfissional {
+  profissionalId    String              @id @map("profissional_id") @db.Uuid
+  salaoId           String              @map("salao_id") @db.Uuid
+  regime            RegimeProfissional?
+  /// CPF ou CNPJ sem pontuação (o CNPJ pode ter letras).
+  documento         String?
+  inicioAtividadeEm DateTime?           @map("inicio_atividade_em") @db.Date
+  atualizadoEm      DateTime            @updatedAt @map("atualizado_em")
+
+  profissional Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+  salao        Salao        @relation(fields: [salaoId], references: [id], onDelete: Cascade)
+
+  @@index([salaoId])
+  @@map("dados_fiscais_profissionais")
 }

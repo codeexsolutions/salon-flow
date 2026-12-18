@@ -99,7 +99,7 @@ export function FormContrato({
             {input('salaoRazaoSocial', { required: true })}
           </Campo>
           <Campo rotulo="CNPJ ou CPF">
-            {input('salaoDocumento', { required: true, inputMode: 'numeric' })}
+            {input('salaoDocumento', { required: true, autoCapitalize: 'characters' })}
           </Campo>
         </div>
         <Campo rotulo="Endereço do salão">{input('salaoEndereco', { required: true })}</Campo>
@@ -109,7 +109,7 @@ export function FormContrato({
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo rotulo="Nome completo">{input('profissionalNome', { required: true })}</Campo>
           <Campo rotulo="CPF ou CNPJ">
-            {input('profissionalDocumento', { required: true, inputMode: 'numeric' })}
+            {input('profissionalDocumento', { required: true, autoCapitalize: 'characters' })}
           </Campo>
         </div>
         <Campo rotulo="Endereço do profissional">

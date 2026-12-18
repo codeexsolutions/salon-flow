@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  documentoValido,
   TAMANHO_MAXIMO_CONTRATO_BYTES,
   type ContratoInput,
   type EncerrarContratoInput,
@@ -13,6 +14,7 @@ import {
 } from '../../shared/errors/domain.error.js';
 import { ContextoSalao } from '../../shared/tenant/contexto-salao.js';
 import { ComissoesService } from '../comissoes/comissoes.service.js';
+import { FiscalService } from '../fiscal/fiscal.service.js';
 import { ProfissionaisService } from '../profissionais/profissionais.service.js';
 import { ServicosService } from '../servicos/servicos.service.js';
 import { paraContratoDetalhe, paraContratoResumo } from './contratos.mapper.js';
@@ -35,6 +37,7 @@ export class ContratosService {
     private readonly profissionais: ProfissionaisService,
     private readonly servicos: ServicosService,
     private readonly comissoes: ComissoesService,
+    private readonly fiscal: FiscalService,
     private readonly contexto: ContextoSalao,
   ) {}
 
@@ -72,11 +75,12 @@ export class ContratosService {
     return paraContratoDetalhe(contrato, servicos, salao.nome);
   }
 
-  /** Dados para começar um contrato: salão do último contrato, serviços e comissão dele. */
+  /** Dados para começar um contrato: cadastro fiscal, último contrato, serviços e comissão. */
   async sugestao(profissionalId: string): Promise<SugestaoContrato> {
-    const [{ salao, profissional, ultimo }, parametros] = await Promise.all([
+    const [{ salao, profissional, ultimo }, parametros, fiscal] = await Promise.all([
       this.repository.dadosParaSugestao(this.contexto.salaoId, profissionalId),
       this.comissoes.parametrosDeCalculo(),
+      this.fiscal.paraContrato(profissionalId),
     ]);
     if (!profissional) throw new NaoEncontradoError('Profissional');
     const cidade = salao.cidade ? `${salao.cidade}${salao.uf ? `/${salao.uf}` : ''}` : null;
@@ -87,12 +91,12 @@ export class ContratosService {
 
     return {
       profissionalId,
-      salaoRazaoSocial: ultimo?.salaoRazaoSocial ?? salao.nome,
-      salaoDocumento: ultimo?.salaoDocumento ?? '',
+      salaoRazaoSocial: fiscal.salao.razaoSocial ?? ultimo?.salaoRazaoSocial ?? salao.nome,
+      salaoDocumento: fiscal.salao.documento ?? ultimo?.salaoDocumento ?? '',
       salaoEndereco: ultimo?.salaoEndereco ?? enderecoSalao,
       profissionalNome: profissional.nome,
-      profissionalDocumento: '',
-      profissionalMei: true,
+      profissionalDocumento: fiscal.profissional.documento ?? '',
+      profissionalMei: !fiscal.profissional.regime || fiscal.profissional.regime === 'MEI',
       profissionalEndereco: '',
       funcoes: [],
       servicoIds: profissional.servicos.map((s) => s.servicoId),
@@ -212,6 +216,17 @@ export class ContratosService {
   }
 
   private async validar(dados: ContratoInput) {
+    for (const [doc, de] of [
+      [dados.salaoDocumento, 'salão'],
+      [dados.profissionalDocumento, 'profissional'],
+    ] as const) {
+      if (!documentoValido(doc)) {
+        throw new RegraDeNegocioError(
+          'DOCUMENTO_INVALIDO',
+          `O CPF ou CNPJ do ${de} não confere. Verifique os números.`,
+        );
+      }
+    }
     await this.profissionais.buscar(dados.profissionalId);
     if ((await this.servicos.contarDoSalao(dados.servicoIds)) !== dados.servicoIds.length) {
       throw new RegraDeNegocioError('SERVICO_INVALIDO', 'Há serviços que não são deste salão.');

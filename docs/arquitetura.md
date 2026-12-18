@@ -85,7 +85,8 @@ Toda chamada à API passa por `src/lib/api/client.ts`.
 | agenda (painel, app do cliente, app do profissional)                        | ✅      |
 | comandas (itens, desconto, pagamentos divididos, fechamento) + caixa diário | ✅      |
 | comissoes (regras, taxas, extrato, repasse salão-parceiro)                  | ✅      |
+| fiscal (dados do salão e da equipe, teto do MEI e do nanoempreendedor)      | ✅      |
 | estoque (produtos, entradas/ajustes, ficha técnica, venda; fornecedores ⏳) | ✅      |
 | financeiro                                                                  | ⏳      |
-| marketplace (diretório com filtros ✅; favoritos, avaliações ⏳)              | 🟡      |
+| marketplace (diretório com filtros ✅; favoritos, avaliações ⏳)            | 🟡      |
 | notificacoes (web push, e-mail, lembretes)                                  | ⏳      |

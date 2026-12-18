@@ -1,6 +1,6 @@
+import { formatarDocumento } from './documento.js';
 import {
   AVISO_PREVIO_DIAS,
-  formatarDocumento,
   ROTULO_FUNCAO_PARCEIRO,
   ROTULO_HOMOLOGACAO,
   ROTULO_PERIODICIDADE,

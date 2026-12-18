@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { limparDocumento, temFormatoCnpj, temFormatoCpf } from '../documento.js';
 
 /**
  * Contrato de parceria (Lei 13.352/2016, que alterou a Lei 12.592/2012).
@@ -56,11 +57,15 @@ const soDigitos = (v: string) => v.replace(/\D/g, '');
 const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD');
 const texto = (max: number) => z.string().trim().max(max);
 
-/** CPF (11 dígitos) ou CNPJ (14 dígitos), guardado só com números. */
+/**
+ * CPF ou CNPJ (que pode ter letras), guardado sem pontuação. Aqui só o formato: os
+ * dígitos verificadores são conferidos ao salvar o rascunho, para não travar a
+ * formalização de um contrato antigo, que já não pode mudar.
+ */
 const documento = z
   .string()
-  .transform(soDigitos)
-  .refine((v) => v.length === 11 || v.length === 14, 'Informe um CPF ou CNPJ válido');
+  .transform(limparDocumento)
+  .refine((v) => temFormatoCpf(v) || temFormatoCnpj(v), 'Informe um CPF ou CNPJ válido');
 const cpf = z
   .string()
   .transform(soDigitos)
@@ -144,10 +149,3 @@ export interface SituacaoContrato {
 
 /** Dados sugeridos para um contrato novo (salão do último contrato, comissão etc.). */
 export type SugestaoContrato = Omit<ContratoInput, 'testemunhas'> & { testemunhas: Testemunha[] };
-
-export function formatarDocumento(doc: string): string {
-  const d = soDigitos(doc);
-  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  return doc;
-}

@@ -12,6 +12,7 @@ import {
   Gift,
   HandCoins,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -80,6 +81,7 @@ const ITENS: Item[] = [
   { rotulo: 'Fidelidade', href: '/admin/fidelidade', icone: Gift, papeis: ['DONO'] },
   { rotulo: 'Mensagens', href: '/admin/mensagens', icone: MessageCircle, papeis: ['DONO'] },
   { rotulo: 'Contratos', href: '/admin/contratos', icone: FileSignature, papeis: ['DONO'] },
+  { rotulo: 'Fiscal', href: '/admin/fiscal', icone: Landmark, papeis: ['DONO'] },
   { rotulo: 'Equipe e acessos', href: '/admin/equipe', icone: ShieldCheck, papeis: ['DONO'] },
   { rotulo: 'Configurações', href: '/admin/configuracoes', icone: Settings, papeis: ['DONO'] },
 ];

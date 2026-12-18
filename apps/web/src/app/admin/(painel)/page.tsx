@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   FileSignature,
   HandCoins,
+  Landmark,
   Package,
   Receipt,
   Wallet,
@@ -14,6 +15,7 @@ import {
   type CaixaDetalhe,
   type ComandaResumo,
   type ExtratoComissoes,
+  type PainelFiscal,
   type ProdutoResumo,
   type SinalEmAberto,
   type SituacaoContrato,
@@ -42,33 +44,38 @@ async function carregarResumo(salao: VinculoSalao) {
     comissoes: pode(salao, 'COMISSOES'),
     faturamento: pode(salao, 'FATURAMENTO'),
   };
-  const [agenda, comandas, caixaAtual, produtos, extrato, contratos, sinais] = await Promise.all([
-    ver.agenda
-      ? apiSalao<AgendaDia>(`/agenda?data=${hoje}`)
-      : Promise.resolve<AgendaDia>({
-          data: hoje,
-          fusoHorario: salao.fusoHorario,
-          profissionais: [],
-          agendamentos: [],
-          bloqueios: [],
-        }),
-    ver.comandas ? apiSalao<ComandaResumo[]>(`/comandas?data=${hoje}`) : Promise.resolve([]),
-    ver.caixa
-      ? apiSalao<{ caixa: CaixaDetalhe | null }>('/caixa/atual')
-      : Promise.resolve({ caixa: null }),
-    ver.estoque ? apiSalao<ProdutoResumo[]>('/produtos') : Promise.resolve([]),
-    ver.comissoes
-      ? apiSalao<ExtratoComissoes>(`/comissoes/extrato?de=${hoje.slice(0, 8)}01&ate=${hoje}`)
-      : Promise.resolve(null),
-    // Dono: profissionais sem contrato de parceria ativo.
-    salao.papel === 'DONO'
-      ? apiSalao<SituacaoContrato[]>('/contratos/situacao').catch(() => [] as SituacaoContrato[])
-      : Promise.resolve([] as SituacaoContrato[]),
-    // Sinais por Pix para confirmar ou devolver.
-    ver.agenda
-      ? apiSalao<SinalEmAberto[]>('/sinais/em-aberto').catch(() => [] as SinalEmAberto[])
-      : Promise.resolve([] as SinalEmAberto[]),
-  ]);
+  const [agenda, comandas, caixaAtual, produtos, extrato, contratos, sinais, fiscal] =
+    await Promise.all([
+      ver.agenda
+        ? apiSalao<AgendaDia>(`/agenda?data=${hoje}`)
+        : Promise.resolve<AgendaDia>({
+            data: hoje,
+            fusoHorario: salao.fusoHorario,
+            profissionais: [],
+            agendamentos: [],
+            bloqueios: [],
+          }),
+      ver.comandas ? apiSalao<ComandaResumo[]>(`/comandas?data=${hoje}`) : Promise.resolve([]),
+      ver.caixa
+        ? apiSalao<{ caixa: CaixaDetalhe | null }>('/caixa/atual')
+        : Promise.resolve({ caixa: null }),
+      ver.estoque ? apiSalao<ProdutoResumo[]>('/produtos') : Promise.resolve([]),
+      ver.comissoes
+        ? apiSalao<ExtratoComissoes>(`/comissoes/extrato?de=${hoje.slice(0, 8)}01&ate=${hoje}`)
+        : Promise.resolve(null),
+      // Dono: profissionais sem contrato de parceria ativo.
+      salao.papel === 'DONO'
+        ? apiSalao<SituacaoContrato[]>('/contratos/situacao').catch(() => [] as SituacaoContrato[])
+        : Promise.resolve([] as SituacaoContrato[]),
+      // Sinais por Pix para confirmar ou devolver.
+      ver.agenda
+        ? apiSalao<SinalEmAberto[]>('/sinais/em-aberto').catch(() => [] as SinalEmAberto[])
+        : Promise.resolve([] as SinalEmAberto[]),
+      // Dono: quem está perto do teto anual (MEI ou nanoempreendedor).
+      salao.papel === 'DONO'
+        ? apiSalao<PainelFiscal>('/fiscal').catch(() => null)
+        : Promise.resolve(null),
+    ]);
   const { caixa } = caixaAtual;
 
   const agora = Date.now();
@@ -96,6 +103,11 @@ async function carregarResumo(salao: VinculoSalao) {
     sinais,
     estoqueBaixo: produtos.filter((p) => p.estoqueBaixo),
     semContrato: contratos.filter((c) => c.contrato?.status !== 'ATIVO').length,
+    pertoDoTeto: fiscal
+      ? [{ ...fiscal.salao, nome: 'Salão' }, ...fiscal.profissionais]
+          .filter((f) => f.termometro && f.termometro.situacao !== 'OK')
+          .map((f) => f.nome)
+      : [],
     pendenteComissoes: extrato?.profissionais.reduce((s, p) => s + p.pendenteCentavos, 0) ?? null,
   };
 }
@@ -140,6 +152,19 @@ export default async function PainelInicioPage() {
             contrato formalizado, a relação pode ser reconhecida como vínculo de emprego.
           </span>
           <span className="shrink-0 font-medium text-perigo">Ver contratos</span>
+        </Link>
+      )}
+
+      {r.pertoDoTeto.length > 0 && (
+        <Link
+          href="/admin/fiscal"
+          className="flex items-center gap-3 rounded-2xl border border-alerta/30 bg-alerta-suave px-4 py-3 text-sm hover:border-alerta/60"
+        >
+          <Landmark className="size-5 shrink-0 text-alerta" aria-hidden />
+          <span className="flex-1">
+            <strong>Teto anual perto do limite ou ultrapassado:</strong> {r.pertoDoTeto.join(', ')}.
+          </span>
+          <span className="shrink-0 font-medium text-alerta">Ver fiscal</span>
         </Link>
       )}
 
